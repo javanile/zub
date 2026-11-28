@@ -10,10 +10,10 @@ keywords:
   - media
   - video
   - webrtc
-date: 2026-11-09
+date: 2026-11-24
 category: game-development
-updated_at: 2026-11-09T19:49:38+00:00
-last_sync: 2026-11-09T19:49:38Z
+updated_at: 2026-11-24T17:47:09+00:00
+last_sync: 2026-11-24T17:47:09Z
 package_kind: library
 has_library: true
 has_binary: false

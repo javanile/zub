@@ -15,10 +15,10 @@ keywords:
   - terminal
   - terminal-ui
   - zig-index
-date: 2026-09-17
+date: 2026-10-27
 category: tooling
-updated_at: 2026-09-17T22:15:41+00:00
-last_sync: 2026-09-17T22:15:41Z
+updated_at: 2026-10-27T21:13:17+00:00
+last_sync: 2026-10-27T21:13:17Z
 package_kind: library
 has_library: false
 has_binary: false

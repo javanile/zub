@@ -9,13 +9,15 @@ keywords:
   - jinja
   - jinja2
   - jinja2-template
+  - template
   - template-engine
   - vin
   - zig-jinja
   - zig-vin
-date: 2026-11-18
-updated_at: 2026-11-18T08:37:33+00:00
-last_sync: 2026-11-18T08:37:33Z
+date: 2026-11-27
+category: tooling
+updated_at: 2026-11-27T13:51:33+00:00
+last_sync: 2026-11-27T13:51:33Z
 package_kind: library
 has_library: true
 has_binary: false
@@ -116,7 +118,7 @@ pub fn main(init: std.process.Init) !void {
     var diag: vin.Diagnostic = .{};
     env.withDiag(&diag);
 
-    const out = try env.execute(tpl, ctx) catch {
+    const out = env.execute(tpl, ctx) catch {
         const err_msg = try alloc.print("{f}", .{diag});
         std.debug.print("error: {s} \n", .{err_msg});
         return;
@@ -167,7 +169,7 @@ pub fn main(init: std.process.Init) !void {
     var diag: vin.Diagnostic = .{};
     env.withDiag(&diag);
 
-    const out = try env.render(tpl, ctx) catch {
+    const out = env.render(tpl, ctx) catch {
         const err_msg = try alloc.print("{f}", .{diag});
         std.debug.print("error: {s} \n", .{err_msg});
         return;

@@ -7,9 +7,9 @@ author_github: nexxii04
 repository: https://github.com/nexxii04/zphp-bindings
 keywords:
   - php
-date: 2026-10-10
-updated_at: 2026-10-10T01:46:14+00:00
-last_sync: 2026-10-10T01:46:14Z
+date: 2026-10-26
+updated_at: 2026-10-26T23:30:06+00:00
+last_sync: 2026-10-26T23:30:06Z
 package_kind: library
 has_library: true
 has_binary: false

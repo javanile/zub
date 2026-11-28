@@ -8,9 +8,9 @@ repository: https://github.com/jedisct1/zig-aegis-raf
 keywords:
   - aegis
   - raf
-date: 2026-09-16
-updated_at: 2026-09-16T05:22:19+00:00
-last_sync: 2026-09-16T05:22:19Z
+date: 2026-11-19
+updated_at: 2026-11-19T05:38:48+00:00
+last_sync: 2026-11-19T05:38:48Z
 package_kind: hybrid
 has_library: true
 has_binary: true

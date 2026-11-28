@@ -6,9 +6,9 @@ author: allyourcodebase
 author_github: allyourcodebase
 repository: https://github.com/allyourcodebase/benchmark
 keywords:
-date: 2026-06-02
-updated_at: 2026-06-02T10:01:02+00:00
-last_sync: 2026-06-02T10:01:02Z
+date: 2026-11-12
+updated_at: 2026-11-12T16:58:15+00:00
+last_sync: 2026-11-12T16:58:15Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -48,7 +48,7 @@ const benchmarks_exe = b.addExecutable(.{
     .root_module = b.createModule(.{ .target = target, .optimize = optimize }),
 });
 benchmarks_exe.addCSourceFiles(.{ .files = &.{"src/bm.cpp"} }); // your benchmark files
-benchmarks_exe.linkLibrary(googletest_dep.artifact("benchmark"));
+benchmarks_exe.linkLibrary(benchmark_dep.artifact("benchmark"));
 // Unless you define your an entry point (i.e. `BENCHMARK_MAIN()`), you need `benchmark_main` too.
-benchmarks_exe.linkLibrary(googletest_dep.artifact("benchmark_main"));
+benchmarks_exe.linkLibrary(benchmark_dep.artifact("benchmark_main"));
 ```

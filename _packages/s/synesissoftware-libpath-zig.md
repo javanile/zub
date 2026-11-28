@@ -12,10 +12,10 @@ keywords:
   - path-parser
   - path-parsing
   - zig-index
-date: 2026-09-18
+date: 2026-10-27
 category: systems
-updated_at: 2026-09-18T07:52:35+00:00
-last_sync: 2026-09-18T07:52:35Z
+updated_at: 2026-10-27T21:13:17+00:00
+last_sync: 2026-10-27T21:13:17Z
 package_kind: library
 has_library: false
 has_binary: false

@@ -12,10 +12,10 @@ keywords:
   - font-shaping
   - parser
   - rasterizer
-date: 2026-11-06
+date: 2026-11-12
 category: data-formats
-updated_at: 2026-11-06T17:20:28+00:00
-last_sync: 2026-11-06T17:20:28Z
+updated_at: 2026-11-12T00:02:50+00:00
+last_sync: 2026-11-12T00:02:50Z
 package_kind: hybrid
 has_library: true
 has_binary: true
