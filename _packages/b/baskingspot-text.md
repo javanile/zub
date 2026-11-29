@@ -1,16 +1,20 @@
 ---
 title: text
-description: Unicode character data in Zig, generated from the Unicode Character Database.
+description: Unicode character data and algorithms in Zig, generated from the Unicode Character Database.
 license: MIT
 author: baskingspot
 author_github: baskingspot
 repository: https://github.com/baskingspot/text
 keywords:
+  - bidi
+  - normalization
+  - segmentation
+  - text
   - unicode
-date: 2026-11-02
+date: 2026-11-23
 category: systems
-updated_at: 2026-11-02T17:43:20+00:00
-last_sync: 2026-11-02T17:43:20Z
+updated_at: 2026-11-23T22:43:52+00:00
+last_sync: 2026-11-23T22:43:52Z
 package_kind: hybrid
 has_library: true
 has_binary: true

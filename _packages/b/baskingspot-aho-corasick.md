@@ -6,10 +6,12 @@ author: baskingspot
 author_github: baskingspot
 repository: https://github.com/baskingspot/aho-corasick
 keywords:
+  - aho-corasick
   - search
-date: 2026-11-09
-updated_at: 2026-11-09T15:35:19+00:00
-last_sync: 2026-11-09T15:35:19Z
+  - string-search
+date: 2026-11-23
+updated_at: 2026-11-23T22:43:51+00:00
+last_sync: 2026-11-23T22:43:51Z
 package_kind: hybrid
 has_library: true
 has_binary: true

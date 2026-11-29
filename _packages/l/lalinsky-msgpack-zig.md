@@ -75,7 +75,7 @@ try msgpack.encode(Message{
     .age = 20,
 }, &buffer.writer);
 
-const decoded = try msgpack.decodeFromSlice(Message, allocator, buffer.written());
+const decoded = try msgpack.decodeFromSlice(Message, allocator, buffer.written(), .{});
 defer decoded.deinit();
 
 std.debug.assert(std.mem.eql(u8, decoded.value.name, "John"));
@@ -91,11 +91,33 @@ so there is nothing to deinit, and it avoids a second arena inside your own:
 var arena = std.heap.ArenaAllocator.init(allocator);
 defer arena.deinit();
 
-const message = try msgpack.decodeFromSliceLeaky(Message, arena.allocator(), buffer.written());
+const message = try msgpack.decodeFromSliceLeaky(Message, arena.allocator(), buffer.written(), .{});
 ```
 
-`decodeLeaky` is the same for a reader. In a loop, reuse one arena and `reset(.retain_capacity)`
-between messages; the arena then stops going back to its backing allocator entirely.
+`decodeLeaky` is the same for a reader.
+
+The last argument is `msgpack.DecodeOptions`. A decode reads one message, and anything after it is
+`error.TrailingData`. To read a stream of messages, pass `.{ .allow_trailing_data = true }`: the
+decode stops after the message and leaves the reader there, so the next decode reads the next one.
+In a loop, reuse one arena and `reset(.retain_capacity)` between messages; the arena then stops
+going back to its backing allocator entirely.
+
+A string, binary, array or map is allocated whole as soon as its length is read, as long as it
+needs at most `max_prealloc_size` bytes, 64 KiB by default. A larger one grows as its data
+arrives instead, so a short message claiming a huge value cannot make the decode allocate it.
+Strings and binary already in the reader's buffer are allocated whole at any size, which covers
+every string decoded from a slice. Raise the limit if your messages carry large arrays and you
+would rather not have them grow.
+
+Decoding errors take their names from `std.json` wherever it has the same case, and are the same
+as [json.zig](https://github.com/lalinsky/json.zig)'s, so code handling both formats can treat them
+alike: `error.SyntaxError` for bytes that are not MessagePack, `error.UnexpectedToken` for a valid
+value of the wrong kind for the type, `error.UnexpectedEndOfInput` for a message cut short, and so
+on. `msgpack.SliceDecodeError` lists them all.
+
+Nesting deeper than `msgpack.max_depth` (256) levels, counting the values skipped by
+`skip_unknown_fields`, fails with `error.DepthLimitExceeded`, and a map that names the same field
+twice fails with `error.DuplicateField`.
 
 The encoded message will use field names as keys to encode the message. In order to generate more compact messages, you can change the format to use field indexes:
 

@@ -9,10 +9,10 @@ keywords:
   - cli
   - cli-framework
   - command-line
-date: 2026-10-03
+date: 2026-11-27
 category: tooling
-updated_at: 2026-10-03T19:05:06+00:00
-last_sync: 2026-10-03T19:05:06Z
+updated_at: 2026-11-27T16:30:21+00:00
+last_sync: 2026-11-27T16:30:21Z
 package_kind: hybrid
 has_library: true
 has_binary: true

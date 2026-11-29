@@ -8,9 +8,9 @@ repository: https://github.com/karlseguin/zuckdb.zig
 keywords:
   - duckdb
   - duckdb-driver
-date: 2026-10-04
-updated_at: 2026-10-04T01:51:31+00:00
-last_sync: 2026-10-04T01:51:31Z
+date: 2026-11-22
+updated_at: 2026-11-22T22:21:08+00:00
+last_sync: 2026-11-22T22:21:08Z
 package_kind: library
 has_library: true
 has_binary: false

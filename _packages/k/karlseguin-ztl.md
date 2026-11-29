@@ -7,9 +7,9 @@ author_github: karlseguin
 repository: https://github.com/karlseguin/ztl
 keywords:
   - template-engine
-date: 2026-10-04
-updated_at: 2026-10-04T01:30:34+00:00
-last_sync: 2026-10-04T01:30:34Z
+date: 2026-11-02
+updated_at: 2026-11-02T00:10:55+00:00
+last_sync: 2026-11-02T00:10:55Z
 package_kind: library
 has_library: true
 has_binary: false
