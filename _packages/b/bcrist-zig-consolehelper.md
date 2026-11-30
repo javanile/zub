@@ -12,10 +12,10 @@ keywords:
   - stdout
   - termcolor
   - terminal
-date: 2026-05-28
+date: 2026-10-06
 category: tooling
-updated_at: 2026-05-28T16:10:16+00:00
-last_sync: 2026-05-28T16:10:16Z
+updated_at: 2026-10-06T23:29:54+00:00
+last_sync: 2026-10-06T23:29:54Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -35,3 +35,11 @@ permalink: /packages/bcrist/Zig-ConsoleHelper/
 * Configures Windows stdout/stderr for UTF-8 and enables virtual terminal escape processing
 * Generates escape sequences to change the current color/style
 * Prints file context information with optional line numbers and highlighting (e.g. for error messages)
+
+## Branches
+| Zig Version  | Recommended Branch |
+|--------------|--------------------|
+| 0.18.0-dev.* | zig-master         |
+| 0.17.0       | main               |
+| 0.16.0       | zig-0.16           |
+| 0.15.2       | zig-0.15           |

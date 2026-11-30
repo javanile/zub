@@ -10,9 +10,9 @@ keywords:
   - ihex
   - intel-hex
   - intelhex
-date: 2026-04-18
-updated_at: 2026-04-18T16:13:40+00:00
-last_sync: 2026-04-18T16:13:40Z
+date: 2026-10-06
+updated_at: 2026-10-06T23:33:04+00:00
+last_sync: 2026-10-06T23:33:04Z
 package_kind: library
 has_library: true
 has_binary: false
@@ -30,4 +30,10 @@ permalink: /packages/bcrist/Zig-Intel-Hex/
 
 Prints binary data into Intel Hex format.
 
-TODO: Parsing
+## Branches
+| Zig Version  | Recommended Branch |
+|--------------|--------------------|
+| 0.18.0-dev.* | zig-master         |
+| 0.17.0       | main               |
+| 0.16.0       | zig-0.16           |
+| 0.15.2       | zig-0.15           |

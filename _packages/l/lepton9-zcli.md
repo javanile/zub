@@ -8,10 +8,10 @@ repository: https://github.com/lepton9/zcli
 keywords:
   - argument-parser
   - command-line
-date: 2026-09-09
+date: 2026-10-06
 category: tooling
-updated_at: 2026-09-09T16:17:00+00:00
-last_sync: 2026-09-09T16:17:00Z
+updated_at: 2026-10-06T18:12:03+00:00
+last_sync: 2026-10-06T18:12:03Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -29,7 +29,7 @@ permalink: /packages/lepton9/zcli/
 
 Command Line Argument parser for Zig
 
-[![Zig](https://img.shields.io/badge/v0.16.0-orange?logo=Zig&logoColor=Orange&label=Zig&labelColor=Orange)](https://ziglang.org/download/)
+[![Zig](https://img.shields.io/badge/v0.17.0-orange?logo=Zig&logoColor=Orange&label=Zig&labelColor=Orange)](https://ziglang.org/download/)
 [![Licence](https://img.shields.io/badge/MIT-silver?label=License)](https://github.com/lepton9/zcli/blob/master/LICENSE)
 
 ## Features

@@ -9,10 +9,10 @@ keywords:
   - http
   - http-server
   - server
-date: 2026-06-07
+date: 2026-10-06
 category: networking
-updated_at: 2026-06-07T00:43:48+00:00
-last_sync: 2026-06-07T00:43:48Z
+updated_at: 2026-10-06T23:14:56+00:00
+last_sync: 2026-10-06T23:14:56Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -28,3 +28,11 @@ permalink: /packages/bcrist/shittip/
 
 # SHITTIP
 ### A shitty HTTP server
+
+## Branches
+| Zig Version  | Recommended Branch |
+|--------------|--------------------|
+| 0.18.0-dev.* | zig-master         |
+| 0.17.0       | main               |
+| 0.16.0       | zig-0.16           |
+| 0.15.2       | zig-0.15           |

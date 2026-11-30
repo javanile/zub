@@ -8,9 +8,9 @@ repository: https://github.com/jinzhongjia/zig-analyzer
 keywords:
   - lsp
   - lsp-server
-date: 2026-11-23
-updated_at: 2026-11-23T18:57:19+00:00
-last_sync: 2026-11-23T18:57:19Z
+date: 2026-11-30
+updated_at: 2026-11-30T17:31:00+00:00
+last_sync: 2026-11-30T17:31:00Z
 package_kind: binary
 has_library: false
 has_binary: true

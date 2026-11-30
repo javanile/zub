@@ -7,9 +7,9 @@ author_github: srmadrid
 repository: https://github.com/srmadrid/zsl
 keywords:
   - math
-date: 2026-09-21
-updated_at: 2026-09-21T19:43:36+00:00
-last_sync: 2026-09-21T19:43:36Z
+date: 2026-11-17
+updated_at: 2026-11-17T09:31:31+00:00
+last_sync: 2026-11-17T09:31:31Z
 package_kind: hybrid
 has_library: true
 has_binary: true

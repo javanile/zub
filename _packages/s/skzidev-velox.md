@@ -1,6 +1,6 @@
 ---
 title: velox
-description: Embedded Zig Kernel for VEX V5
+description: Embedded Zig Runtime for VEX V5
 license: MIT
 author: skzidev
 author_github: skzidev
@@ -11,9 +11,9 @@ keywords:
   - vex-robotics
   - vex-robotics-competition
   - vex-v5
-date: 2026-11-19
-updated_at: 2026-11-19T01:11:49+00:00
-last_sync: 2026-11-19T01:11:49Z
+date: 2026-11-30
+updated_at: 2026-11-30T13:22:24+00:00
+last_sync: 2026-11-30T13:22:24Z
 package_kind: binary
 has_library: false
 has_binary: true
@@ -31,27 +31,25 @@ permalink: /packages/skzidev/velox/
 
 <h1 align="center">Velox</h1>
 
-<p align="center"><strong>Embedded Zig Kernel for VEX V5.</strong></p>
+<p align="center"><strong>Embedded Zig Runtime for VEX V5.</strong></p>
 
 <p align="center">
   <img src="https://img.shields.io/github/actions/workflow/status/skzidev/velox/build.yml?style=for-the-badge" alt="GitHub Actions Workflow Status">
   <img src="https://img.shields.io/github/license/skzidev/velox?style=for-the-badge" alt="GitHub License">
-  <img src="https://img.shields.io/badge/Zig-0.16.0-color?logo=zig&color=%23f3ab20&style=for-the-badge" alt="Zig support">
+  <img src="https://img.shields.io/badge/Zig-0.17.0-color?logo=zig&color=%23f3ab20&style=for-the-badge" alt="Zig support">
   <img src="https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fskzidev%2Fvelox%2Frefs%2Fheads%2Fmain%2Fbuild.zig.zon&search=%5C.version%20%3D%20%22(%5Cd%5C.%5Cd%5C.%5Cd)%22&replace=%241&style=for-the-badge&label=Version" alt="Velox Version">
 </p>
 
 ## What is it?
 
-Velox is an embedded Zig kernel for VEX V5. It implements multitasking using fibers.
+Velox is an embedded Zig runtime for VEX V5. It uses a custom cooperative scheduler
 
 ## Getting Started
 
 To get started using Velox, you must have the following software installed:
 
-- Zig 0.16.x (see badge; CI uses latest Zig)
+- Zig 0.17.x
 - Cargo + `cargo-v5` for uploading (temporary until a native uploader exists)
-
-Create a project and wire Velox as a dependency in `build.zig`/`build.zig.zon`. A project template script is not currently shipped in this repository.
 
 ## Licensing
 
