@@ -12,9 +12,9 @@ keywords:
   - red-black-tree
   - skiplist
   - trie
-date: 2026-11-14
-updated_at: 2026-11-14T10:20:09+00:00
-last_sync: 2026-11-14T10:20:09Z
+date: 2026-11-24
+updated_at: 2026-11-24T16:58:34+00:00
+last_sync: 2026-11-24T16:58:34Z
 package_kind: hybrid
 has_library: true
 has_binary: true

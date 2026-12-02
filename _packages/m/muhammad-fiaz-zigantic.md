@@ -14,10 +14,10 @@ keywords:
   - zig-language
   - zigantic
   - zigantic-zig
-date: 2026-11-09
+date: 2026-11-30
 category: data-formats
-updated_at: 2026-11-09T10:56:01+00:00
-last_sync: 2026-11-09T10:56:01Z
+updated_at: 2026-11-30T20:24:14+00:00
+last_sync: 2026-11-30T20:24:14Z
 package_kind: hybrid
 has_library: true
 has_binary: true

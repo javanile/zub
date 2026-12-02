@@ -12,9 +12,9 @@ keywords:
   - polyglot
   - rust
   - zeromq
-date: 2026-11-12
-updated_at: 2026-11-12T16:48:39+00:00
-last_sync: 2026-11-12T16:48:39Z
+date: 2026-12-01
+updated_at: 2026-12-01T09:21:19+00:00
+last_sync: 2026-12-01T09:21:19Z
 package_kind: library
 has_library: false
 has_binary: false
@@ -82,7 +82,8 @@ Port `0` selects a free TCP port, returned by `bind()`.
 
 New to ZeroMQ? Start with [GETTING_STARTED.md](GETTING_STARTED.md). More
 examples in [examples/zguide/](examples/zguide/), a port of the ZeroMQ Guide
-patterns to OMQ.
+patterns to OMQ. Coding agents can load the [`omq` skill](.agents/skills/omq/)
+by copying it into a project's `.agents/skills/` or `.claude/skills/`.
 
 ## Performance
 

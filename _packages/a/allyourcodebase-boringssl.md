@@ -6,9 +6,9 @@ author: allyourcodebase
 author_github: allyourcodebase
 repository: https://github.com/allyourcodebase/boringssl
 keywords:
-date: 2026-11-16
-updated_at: 2026-11-16T06:49:42+00:00
-last_sync: 2026-11-16T06:49:42Z
+date: 2026-11-21
+updated_at: 2026-11-21T17:20:55+00:00
+last_sync: 2026-11-21T17:20:55Z
 package_kind: hybrid
 has_library: true
 has_binary: true
