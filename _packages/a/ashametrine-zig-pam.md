@@ -8,10 +8,10 @@ repository: https://github.com/AshAmetrine/zig-pam
 keywords:
   - bindings
   - libpam
-date: 2026-04-17
+date: 2026-11-08
 category: systems
-updated_at: 2026-04-17T19:09:55+00:00
-last_sync: 2026-04-17T19:09:55Z
+updated_at: 2026-11-08T14:38:57+00:00
+last_sync: 2026-11-08T14:38:57Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -37,7 +37,7 @@ A Zig wrapper around the PAM (Pluggable Authentication Modules) C library (libpa
 
 ## Requirements
 
-- Zig 0.16.0.
+- Zig 0.17.0.
 - `libc`.
 - `libpam`.
 

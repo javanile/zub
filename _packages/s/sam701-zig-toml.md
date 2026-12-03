@@ -8,10 +8,10 @@ repository: https://github.com/sam701/zig-toml
 keywords:
   - parser
   - toml
-date: 2026-08-04
+date: 2026-11-16
 category: data-formats
-updated_at: 2026-08-04T06:29:10+00:00
-last_sync: 2026-08-04T06:29:10Z
+updated_at: 2026-11-16T03:54:32+00:00
+last_sync: 2026-11-16T03:54:32Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -74,11 +74,11 @@ Add `zig-toml` to your `build.zig.zon`
 # For zig-master
 zig fetch --save git+https://github.com/sam701/zig-toml
 
+# For zig 0.17
+zig fetch --save git+https://github.com/sam701/zig-toml#zig-0.17
+
 # For zig 0.16
 zig fetch --save git+https://github.com/sam701/zig-toml#zig-0.16
-
-# For zig 0.15
-zig fetch --save git+https://github.com/sam701/zig-toml#zig-0.15
 ```
 
 ## Example

@@ -7,9 +7,9 @@ author_github: robert-ancell
 repository: https://github.com/robert-ancell/kete
 keywords:
   - gui
-date: 2026-11-12
-updated_at: 2026-11-12T11:28:01+00:00
-last_sync: 2026-11-12T11:28:01Z
+date: 2026-11-30
+updated_at: 2026-11-30T07:03:42+00:00
+last_sync: 2026-11-30T07:03:42Z
 package_kind: hybrid
 has_library: true
 has_binary: true

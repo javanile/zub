@@ -17,9 +17,9 @@ keywords:
   - web
   - web-assembly
   - web-framework
-date: 2026-11-30
-updated_at: 2026-11-30T18:10:35+00:00
-last_sync: 2026-11-30T18:10:35Z
+date: 2026-12-03
+updated_at: 2026-12-03T08:55:29+00:00
+last_sync: 2026-12-03T08:55:29Z
 package_kind: hybrid
 has_library: true
 has_binary: true

@@ -6,9 +6,9 @@ author: thomashn
 author_github: thomashn
 repository: https://github.com/thomashn/cmocka
 keywords:
-date: 2026-07-18
-updated_at: 2026-07-18T14:56:44+00:00
-last_sync: 2026-07-18T14:56:44Z
+date: 2026-10-08
+updated_at: 2026-10-08T18:36:26+00:00
+last_sync: 2026-10-08T18:36:26Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -23,7 +23,7 @@ permalink: /packages/thomashn/cmocka/
 ---
 
 # cmocka
-[![Zig Version](https://img.shields.io/badge/Zig-0.16.0-orange.svg?logo=zig)](https://ziglang.org/)
+[![Zig Version](https://img.shields.io/badge/Zig-0.17.0-orange.svg?logo=zig)](https://ziglang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 This is [cmocka](https://cmocka.org/),

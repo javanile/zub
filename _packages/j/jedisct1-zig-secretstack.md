@@ -13,9 +13,9 @@ keywords:
   - safet
   - zeroizatio
   - zeroize
-date: 2026-10-08
-updated_at: 2026-10-08T17:26:13+00:00
-last_sync: 2026-10-08T17:26:13Z
+date: 2026-11-24
+updated_at: 2026-11-24T18:05:03+00:00
+last_sync: 2026-11-24T18:05:03Z
 package_kind: hybrid
 has_library: true
 has_binary: true

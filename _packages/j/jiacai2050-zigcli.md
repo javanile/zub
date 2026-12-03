@@ -9,10 +9,10 @@ keywords:
   - cli
   - lines-of-code
   - tree
-date: 2026-10-02
+date: 2026-10-09
 category: tooling
-updated_at: 2026-10-02T07:45:10+00:00
-last_sync: 2026-10-02T07:45:10Z
+updated_at: 2026-10-09T08:43:30+00:00
+last_sync: 2026-10-09T08:43:30Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -28,21 +28,23 @@ permalink: /packages/jiacai2050/zigcli/
 
 #+TITLE: Introduction
 #+DATE: 2023-10-21T12:09:48+0800
-#+LASTMOD: 2026-04-22T19:37:27+0800
+#+LASTMOD: 2026-10-09T16:42:45+0800
 #+TYPE: docs
 #+author: Jiacai Liu
 
 [[https://github.com/jiacai2050/zigcli][https://img.shields.io/github/stars/jiacai2050/zigcli.svg]]
 [[https://github.com/jiacai2050/loc/actions/workflows/CI.yml][https://github.com/jiacai2050/loc/actions/workflows/CI.yml/badge.svg]]
 [[https://github.com/jiacai2050/loc/actions/workflows/release.yml][https://github.com/jiacai2050/loc/actions/workflows/release.yml/badge.svg]]
-[[https://img.shields.io/badge/zig%20version-0.16.0-F7A41D.svg]]
+[[https://img.shields.io/badge/zig%20version-0.17.0-F7A41D.svg]]
 
 #+begin_export html
-<img src="/images/logo.svg" alt="Zigcli logo" style="width: 350px;"/>
+<img src="/zigcli/images/logo.svg" alt="Zigcli logo" style="width: 350px;"/>
 #+end_export
 
 #+begin_quote
-[[https://zigcli.liujiacai.net/][Zigcli]] is a toolkit for building command line programs in Zig.
+Zigcli is a toolkit for building command line programs in Zig.
+
+[[https://jiacai2050.github.io/zigcli/][https://jiacai2050.github.io/zigcli/]]
 #+end_quote
 
 =zigcli= has two faces:
@@ -55,7 +57,7 @@ a dependency and import the packages you need. If you only want ready-made binar
 =loc=, =pretty-csv=, =hexdump=, or =cowsay=, install the release package and run them directly.
 
 #+begin_quote
-The =main= branch targets *Zig 0.16.0*.
+The =main= branch targets *Zig 0.17.0*.
 #+end_quote
 
 * Packages
@@ -64,7 +66,6 @@ The reusable packages are documented under [[https://zigcli.liujiacai.net/packag
 
 - =structargs= turns a Zig struct into a command-line interface, including flags, defaults,
   enums, subcommands, and help text.
-- =csv= parses delimited text into rows and fields for CSV- and TSV-style CLI workflows.
 - =pretty-table= prints aligned and formatted tables for terminal output.
 - =gitignore= parses and applies =.gitignore= rules in pure Zig.
 - =term= provides terminal styling and capability helpers such as ANSI colors and terminal width
@@ -107,7 +108,7 @@ Two common paths are:
 For binaries:
 
 #+begin_src bash
-curl -fsSL https://zigcli.liujiacai.net/install.sh | sh
+curl -fsSL https://jiacai2050.github.io/zigcli/install.sh | sh
 #+end_src
 
 For package use, see the install page and the package docs for the current =build.zig=
