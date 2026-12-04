@@ -13,10 +13,10 @@ keywords:
   - websocket
   - websocket-client
   - websocket-server
-date: 2026-11-25
+date: 2026-12-04
 category: networking
-updated_at: 2026-11-25T02:14:50+00:00
-last_sync: 2026-11-25T02:14:50Z
+updated_at: 2026-12-04T11:45:17+00:00
+last_sync: 2026-12-04T11:45:17Z
 package_kind: hybrid
 has_library: true
 has_binary: true

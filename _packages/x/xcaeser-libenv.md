@@ -6,9 +6,9 @@ author: xcaeser
 author_github: xcaeser
 repository: https://github.com/xcaeser/libenv
 keywords:
-date: 2026-10-22
-updated_at: 2026-10-22T11:40:40+00:00
-last_sync: 2026-10-22T11:40:40Z
+date: 2026-11-07
+updated_at: 2026-11-07T20:38:09+00:00
+last_sync: 2026-11-07T20:38:09Z
 package_kind: library
 has_library: true
 has_binary: false
@@ -30,7 +30,7 @@ A powerful Zig library for loading, parsing, and managing environment variables 
 
 [![Version](https://img.shields.io/badge/Zig_Version-0.17.0-orange.svg?logo=zig)](README.md)
 [![MIT](https://img.shields.io/badge/License-MIT-lightgrey.svg?logo=cachet)](LICENSE)
-[![Version](https://img.shields.io/badge/libenv-v0.12.0-green)](https://github.com/xcaeser/libenv/releases)
+[![Version](https://img.shields.io/badge/libenv-v0.13.0-green)](https://github.com/xcaeser/libenv/releases)
 
 </div>
 
@@ -44,7 +44,7 @@ A powerful Zig library for loading, parsing, and managing environment variables 
 - Type-safe access using enums
 - Read from and copy the current process environment map
 - Modify the supplied process environment map with `setProcessEnv`
-- Supports comments, quoted values, and whitespace trimming
+- Supports comments (full-line and inline ` #`), `"`, `'` and `` ` `` quotes, multiline quoted values, `\n` escapes in double quotes, an optional `export ` prefix, and whitespace trimming
 - Supports `$KEY` and `${KEY}` interpolation from previously parsed values or the process environment map; single-quoted values stay literal
 - Missing keys return an empty string
 - Clean, testable API
@@ -95,7 +95,7 @@ USER_NAME=${USER}
 ### using `zig fetch`
 
 ```bash
-zig fetch --save=libenv https://github.com/xcaeser/libenv/archive/v0.12.0.tar.gz
+zig fetch --save=libenv https://github.com/xcaeser/libenv/archive/v0.13.0.tar.gz
 ```
 
 ### Add to `build.zig`

@@ -8,10 +8,10 @@ repository: https://github.com/tardy-org/s2n-tls-zig
 keywords:
   - s2n
   - tls
-date: 2026-07-28
+date: 2026-10-28
 category: networking
-updated_at: 2026-07-28T15:27:42+00:00
-last_sync: 2026-07-28T15:27:42Z
+updated_at: 2026-10-28T20:36:40+00:00
+last_sync: 2026-10-28T20:36:40Z
 package_kind: library
 has_library: true
 has_binary: false

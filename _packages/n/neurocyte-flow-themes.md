@@ -6,9 +6,9 @@ author: neurocyte
 author_github: neurocyte
 repository: https://github.com/neurocyte/flow-themes
 keywords:
-date: 2026-10-20
-updated_at: 2026-10-20T14:35:51+00:00
-last_sync: 2026-10-20T14:35:51Z
+date: 2026-11-12
+updated_at: 2026-11-12T16:54:11+00:00
+last_sync: 2026-11-12T16:54:11Z
 package_kind: binary
 has_library: false
 has_binary: true
@@ -27,8 +27,7 @@ Themes compiler for Flow-Control, the text editor
 
 ## Requirements
 
- - zig 0.15.1
- - hjson (installed in your PATH)
+ - zig 0.17.0
 
 ## Build
 

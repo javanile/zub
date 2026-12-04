@@ -8,9 +8,9 @@ repository: https://github.com/flyfish30/zig-cats
 keywords:
   - category-theory
   - functional-programming
-date: 2026-05-06
-updated_at: 2026-05-06T15:56:29+00:00
-last_sync: 2026-05-06T15:56:29Z
+date: 2026-11-26
+updated_at: 2026-11-26T23:52:19+00:00
+last_sync: 2026-11-26T23:52:19Z
 package_kind: hybrid
 has_library: true
 has_binary: true

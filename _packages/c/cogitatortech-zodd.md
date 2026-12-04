@@ -9,9 +9,9 @@ keywords:
   - datalog
   - deductive-database-system
   - logic-programming
-date: 2026-08-01
-updated_at: 2026-08-01T14:23:00+00:00
-last_sync: 2026-08-01T14:23:00Z
+date: 2026-11-07
+updated_at: 2026-11-07T21:20:02+00:00
+last_sync: 2026-11-07T21:20:02Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -35,10 +35,10 @@ permalink: /packages/CogitatorTech/zodd/
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/CogitatorTech/zodd/tests.yml?label=tests&style=flat&labelColor=282c34&logo=github)](https://github.com/CogitatorTech/zodd/actions/workflows/tests.yml)
 [![License](https://img.shields.io/badge/license-MIT-007ec6?label=license&style=flat&labelColor=282c34&logo=open-source-initiative)](https://github.com/CogitatorTech/zodd/blob/main/LICENSE)
-[![Examples](https://img.shields.io/badge/examples-view-green?style=flat&labelColor=282c34&logo=zig)](https://github.com/CogitatorTech/zodd/tree/main/examples)
-[![API Docs](https://img.shields.io/badge/docs-read-blue?style=flat&labelColor=282c34&logo=read-the-docs)](https://cogitatortech.github.io/zodd/api/#zodd.lib)
-[![Web Frontend](https://img.shields.io/badge/web_frontend-try-orange?style=flat&labelColor=282c34&logo=webassembly)](https://CogitatorTech.github.io/zodd/)
-[![Zig](https://img.shields.io/badge/zig-0.16.0-F7A41D?style=flat&labelColor=282c34&logo=zig)](https://ziglang.org/download/)
+[![Examples](https://img.shields.io/badge/examples-view-507ec6?style=flat&labelColor=282c34&logo=zig)](https://github.com/CogitatorTech/zodd/tree/main/examples)
+[![API Docs](https://img.shields.io/badge/docs-read-507ec6?style=flat&labelColor=282c34&logo=read-the-docs)](https://cogitatortech.github.io/zodd/api/#zodd.lib)
+[![Web Frontend](https://img.shields.io/badge/web_frontend-try-507ec6?style=flat&labelColor=282c34&logo=webassembly)](https://CogitatorTech.github.io/zodd/)
+[![Zig](https://img.shields.io/badge/zig-0.17.1-F7A41D?style=flat&labelColor=282c34&logo=zig)](https://ziglang.org/download/)
 [![Release](https://img.shields.io/github/release/CogitatorTech/zodd.svg?label=release&style=flat&labelColor=282c34&logo=github)](https://github.com/CogitatorTech/zodd/releases/latest)
 
 A small embeddable Datalog engine in Zig
@@ -130,7 +130,7 @@ zig fetch --save=zodd "https://github.com/CogitatorTech/zodd/archive/<branch_or_
 Replace `<branch_or_tag>` with the branch or tag you want to use, such as `main` or `v0.1.0`.
 
 > [!NOTE]
-> Zodd is developed and tested with Zig version 0.16.0.
+> Zodd is developed and tested with Zig version 0.17.0.
 
 #### Build Configuration
 
@@ -221,6 +221,5 @@ Zodd is licensed under the MIT License (see [LICENSE](LICENSE)).
 ### Acknowledgements
 
 * The logo shows a directed graph whose edges form a Z, with a dashed arc for the derived fact `path(a, d)`.
-* This project uses [Minish](https://github.com/CogitatorTech/minish) for property-based testing and
-  [Ordered](https://github.com/CogitatorTech/ordered) for B-tree indices.
+* This project uses [Minish](https://github.com/CogitatorTech/minish) for property-based testing, [Chilli](https://github.com/CogitatorTech/chilli) for CLI, and [Ordered](https://github.com/CogitatorTech/ordered) for B-tree indices.
 * Zodd is inspired by and modeled after the [Datafrog](https://github.com/frankmcsherry/blog/blob/master/posts/2018-05-19.md) Datalog engine for Rust.
