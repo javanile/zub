@@ -11,10 +11,10 @@ keywords:
   - minisign2
   - post-quantum-cryptography
   - signatures
-date: 2026-12-04
+date: 2026-12-05
 category: systems
-updated_at: 2026-12-04T16:08:48+00:00
-last_sync: 2026-12-04T16:08:48Z
+updated_at: 2026-12-05T17:17:29+00:00
+last_sync: 2026-12-05T17:17:29Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -53,13 +53,13 @@ zig build -Doptimize=ReleaseFast
 for a speed-optimized version.
 
 If you only need the `minizign` module as a dependency, pass `-Dno-cli` (or `.@"no-cli" = true` in `b.dependency()`) to skip the command-line tool.
-The `clap` dependency is lazy, so it won't be fetched in that case.
 
 ## Usage
 
 ```text
 Usage:
     -h, --help                       Display this help and exit
+    -v, --version                    Display version and exit
     -p, --publickey-path <PATH>      Public key path to a file
     -P, --publickey <STRING>         Public key, as a BASE64-encoded string
     -s, --secretkey-path <PATH>      Secret key path to a file

@@ -11,8 +11,8 @@ keywords:
   - websocket
 date: 2026-11-11
 category: networking
-updated_at: 2026-11-11T17:23:39+00:00
-last_sync: 2026-11-11T17:23:39Z
+updated_at: 2026-11-11T20:58:15+00:00
+last_sync: 2026-11-11T20:58:15Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -57,22 +57,21 @@ your module's imports. It depends on `std`,
 [reactor](https://github.com/pedronaugusto/reactor),
 [cloak](https://github.com/pedronaugusto/cloak),
 [warp](https://github.com/pedronaugusto/warp) and
-[xenoglyph](https://github.com/pedronaugusto/xenoglyph), the last four fetched
-only when the client is built.
+[xenoglyph](https://github.com/pedronaugusto/xenoglyph), lazy dependencies compiled
+only in a program that imports `uplink`.
 
 The codecs are a module of their own. A program that reads and writes HTTP
-messages and has no use for the client, a server, a proxy or a test tool, asks
-for less in its `build.zig`:
+messages and has no use for the client, a server, a proxy or a test tool,
+imports only them:
 
 ```zig
-const uplink = b.dependency("uplink", .{ .target = target, .optimize = optimize, .client = false });
+const uplink = b.dependency("uplink", .{ .target = target, .optimize = optimize });
 const wire = uplink.module("uplink.wire");
 ```
 
-and imports `uplink.wire`. It depends on `std` and aegis alone: no reactor is
-fetched, nothing of the client is built, and there is no `uplink` module to ask for. Without `.client = false` both
-modules are there, and `uplink` exposes the codecs too, as `uplink.wire`; the
-two are the same declarations, not copies.
+and compiles `std` and aegis alone: the client's packages are fetched with uplink, as lazy
+dependencies, and nothing of them is compiled. `uplink` exposes the codecs too, as
+`uplink.wire`; the two are the same declarations, not copies.
 
 ## Stability
 
@@ -134,7 +133,7 @@ var url_buffer: [64]u8 = undefined;
 const url = try std.mem.print(&url_buffer, "http://127.0.0.1:{d}/echo/ping", .{listener.socket.address.getPort()});
 var diagnostics: uplink.Diagnostics = .{};
 var response = client.send(io, .{
-    .method = .POST,
+    .method = .post,
     .url = url,
     .headers = &.{.{ .name = "Content-Type", .value = "text/plain" }},
     .body = .{ .bytes = "hello" },
@@ -232,9 +231,9 @@ client costs no wakeups. Either way an operation with no deadline reads no
 clock. `Io.Threaded` needs the task because it cannot bound a socket
 operation by itself: on Windows it refuses a timed socket read, on POSIX a
 timed write waits only for the socket to take bytes, and its connect timeout
-is not implemented anywhere. With no task to spare, reads are bounded by
-`Io.operateTimeout` where the `Io` can, connects are not bounded, and
-`Client.stats().timeouts_unenforced` counts what was not kept.
+is not implemented anywhere. With no task to spare, reads and writes are
+bounded by `Io.operateTimeout` where the `Io` can and refused with
+`ConcurrencyUnavailable` where it cannot, as a lookup and a connect are.
 
 **Names.** A name is looked up through a `Resolver`: the system's by default,
 or `Resolver.Static` for chosen names, as a pinned address does, and a
@@ -454,8 +453,8 @@ has it. A refused option is returned by name, never passed over. `Dial`
 also takes a local address (only the name's addresses of its family are
 then tried) and an interface. On
 Windows, with no task to spare, a read timeout cannot be kept: `Io.Threaded`
-refuses a timed socket read there, and the client counts it in
-`timeouts_unenforced`. For the same reason a request with `expect_continue`
+refuses a timed socket read there, and the read is refused with
+`ConcurrencyUnavailable`. For the same reason a request with `expect_continue`
 sends its body there at once instead of waiting for the go-ahead. On
 reactor's runtime both are kept on every system.
 
@@ -465,16 +464,16 @@ reactor's runtime both are kept on every system.
   linked into the module, except that cloak links the platform's own trust
   store on macOS and Windows.
 - [cloak](https://github.com/pedronaugusto/cloak) is the TLS engine, with the
-  certificates, keys and authorities. It is a lazy dependency, fetched only for
-  the client.
+  certificates, keys and authorities. It is a lazy dependency, compiled only in
+  a program that imports `uplink`.
 - [reactor](https://github.com/pedronaugusto/reactor) is the evented `std.Io`,
   and owns the sockets' deadlines, name lookup and connecting. It is a lazy
-  dependency, fetched only for the client and the server.
+  dependency, compiled only in a program that imports `uplink`.
 - [warp](https://github.com/pedronaugusto/warp) decodes and encodes gzip,
   deflate and zstd, every checksum verified. It is a lazy dependency too.
 - [xenoglyph](https://github.com/pedronaugusto/xenoglyph) maps a URL's host to
   the name DNS has (UTS #46 ToASCII, `Bücher.de` to `xn--bcher-kva.de`). It is
-  a lazy dependency, fetched only for the client.
+  a lazy dependency, compiled only in a program that imports `uplink`.
 - [preflight](https://github.com/pedronaugusto/preflight) runs the source checks,
   the tests and CI.
 - [shakedown](https://github.com/pedronaugusto/shakedown) is the layered `Io`,
@@ -545,4 +544,5 @@ and never times them.
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The URI format cases in testdata/json-schema are from JSON-Schema-Test-Suite
+(release 23.2.0), under the MIT licence (LICENSES/JSON-Schema-Test-Suite-MIT.txt).

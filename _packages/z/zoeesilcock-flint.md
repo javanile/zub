@@ -12,10 +12,10 @@ keywords:
   - imgui
   - sdl
   - sdl3
-date: 2026-11-04
+date: 2026-12-02
 category: game-development
-updated_at: 2026-11-04T22:08:33+00:00
-last_sync: 2026-11-04T22:08:33Z
+updated_at: 2026-12-02T12:42:10+00:00
+last_sync: 2026-12-02T12:42:10Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -57,7 +57,7 @@ To use this in your own projects you include it as a dependency, integrate it in
 
 ### Add dependency
 ```
-zig fetch --save git+https://github.com/zoeesilcock/flint.git#v0.11.0
+zig fetch --save git+https://github.com/zoeesilcock/flint.git#v0.12.0
 ```
 
 ### Exposed modules
@@ -93,6 +93,10 @@ This example uses the SDL3 GPU API to render a cube.
 
 ### [Template](examples/template/README.md)
 This example aims to a minimal implementation of a project. If you want to get up and running with your own project quickly this is a good place to start.
+
+### [Wildcar](https://github.com/zoeesilcock/wildcar)
+Side project that implements a full 3D renderer using SDL GPU, including day night cycle, a light source, shadows, .glb model loading, and features vehicle physics built using Box3D.
+![Cube screenshot](examples/wildcar-screenshot.png)
 
 
 ## Rationale

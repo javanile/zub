@@ -6,9 +6,9 @@ author: jetzig-framework
 author_github: jetzig-framework
 repository: https://github.com/jetzig-framework/zmpl
 keywords:
-date: 2026-11-22
-updated_at: 2026-11-22T14:39:35+00:00
-last_sync: 2026-11-22T14:39:35Z
+date: 2026-12-03
+updated_at: 2026-12-03T07:53:34+00:00
+last_sync: 2026-12-03T07:53:34Z
 package_kind: hybrid
 has_library: true
 has_binary: true

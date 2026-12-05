@@ -8,10 +8,10 @@ repository: https://github.com/harmony-co/zuws
 keywords:
   - bindings
   - uwebsockets
-date: 2026-06-26
+date: 2026-11-11
 category: systems
-updated_at: 2026-06-26T15:47:05+00:00
-last_sync: 2026-06-26T15:47:05Z
+updated_at: 2026-11-11T05:53:43+00:00
+last_sync: 2026-11-11T05:53:43Z
 package_kind: hybrid
 has_library: true
 has_binary: true

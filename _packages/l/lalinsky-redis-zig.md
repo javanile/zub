@@ -9,10 +9,10 @@ keywords:
   - redis
   - redis-client
   - zio
-date: 2026-10-27
+date: 2026-11-22
 category: data-formats
-updated_at: 2026-10-27T15:35:22+00:00
-last_sync: 2026-10-27T15:35:22Z
+updated_at: 2026-11-22T20:03:20+00:00
+last_sync: 2026-11-22T20:03:20Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -37,8 +37,8 @@ Works with Zig 0.16 and 0.17.
 - Async I/O via std.Io
 - Connection pooling
 - RESP2 protocol implementation
-- Basic string commands (GET, SET, DEL, INCR, DECR, etc.)
-- TTL and expiration support
+- String, key, hash, list and set commands
+- Iterators and borrowed values that read replies without allocating
 - Retry logic with configurable attempts and intervals
 
 ## Example
@@ -57,9 +57,17 @@ pub fn main(init: std.process.Init) !void {
     // Set a value
     try client.set("hello", "world", .{});
 
-    // Get a value
-    var buf: [1024]u8 = undefined;
-    if (try client.get("hello", &buf)) |value| {
+    // Get a value, borrowed from the connection until deinit
+    {
+        var hello = try client.get("hello");
+        defer hello.deinit();
+        if (hello.value) |v| std.debug.print("Value: {s}\n", .{v});
+    }
+
+    // Or copy it into memory from an allocator
+    var arena: std.heap.ArenaAllocator = .init(allocator);
+    defer arena.deinit();
+    if (try client.getAlloc(arena.allocator(), "hello")) |value| {
         std.debug.print("Value: {s}\n", .{value});
     }
 
@@ -75,19 +83,198 @@ pub fn main(init: std.process.Init) !void {
 
 ## API
 
+### Memory
+
+Commands that return a single string, such as `get`, `hget`, `lpop` or
+`lindex`, come in three forms:
+
+- `get(key)` returns a `redis.BorrowedString`. Its `value` is borrowed from
+  the connection's read buffer, and it holds the connection until `deinit`.
+  A value that doesn't fit in the read buffer returns
+  `error.ValueTooLarge`; it is skipped, so read it with `getAlloc`.
+- `getAlloc(allocator, key)` copies the value into memory from `allocator`,
+  owned by the caller, without a length limit. If the allocator runs out of
+  memory, it returns `error.OutOfMemory` and the connection stays usable.
+- `getBuf(buf, key)` copies the value into a buffer you provide, and
+  returns `error.ValueTooLarge` if it doesn't fit.
+
+Commands that return many values, such as `mget` or `hgetall`, return an
+iterator that reads them straight from the connection:
+
+```zig
+var it = try client.hgetall("user:1");
+defer it.deinit();
+while (try it.next()) |pair| {
+    std.debug.print("{s} = {s}\n", .{ pair.field, pair.value });
+}
+```
+
+- `next()` returns items borrowed from the connection's read buffer, valid
+  until the next call. An item, as encoded on the wire, has to fit in the
+  read buffer (`read_buffer_size`); for `hgetall` that is the field and the
+  value together, with their headers. A longer one returns
+  `error.ValueTooLarge` and stays unread.
+- `nextAlloc(allocator)` copies the item into memory from `allocator`,
+  without a length limit. Use it for items you keep, or after
+  `error.ValueTooLarge`.
+- `remaining()` tells how many items haven't been read yet.
+- The iterator holds its connection until `deinit`, which skips the items
+  that weren't read, so you can stop at any point. On `Client`, other
+  commands meanwhile use other connections from the pool.
+
+### Read Buffer Size
+
+Borrowed values (`get`, `hget`, iterator `next()`, `Reply.readString`) are
+slices of the connection's read buffer, so they can be at most
+`read_buffer_size` bytes (4096 by default), including protocol overhead.
+Size it for the largest value you want to borrow, and use the `Alloc` or
+`Buf` variants for anything larger. Each connection has its own buffer.
+Pops and `getdel` remove the value before it's read, so one that can't be
+read (too large, out of memory, a broken connection) is lost. Use
+`lpopAlloc`, `getdelAlloc` and the like if values can be larger than the
+buffer.
+
 ### String Commands
 
-- `get(key, buf)` - Get the value of a key
+- `get(key)`, `getAlloc(allocator, key)`, `getBuf(buf, key)` - Get the value of a key
+- `mget(keys)` - Iterate over the values of keys, null for a missing key
 - `set(key, value, opts)` - Set the string value of a key
-  - Options: `ex` (expire seconds), `nx` (only if not exists), `xx` (only if exists), `get` (return old value)
-- `del(keys)` - Delete one or more keys
+  - Options: `ex` (expire seconds), `px` (expire milliseconds), `keepttl` (keep the existing timeout), `nx` (only if not exists), `xx` (only if exists), `get` (return old value)
+- `mset(pairs)`, `msetnx(pairs)` - Set the values of keys (`msetnx` only if none exists), as `redis.KeyValue` pairs
+- `getdel(key)` - Get the value of a key and delete it, also as `getdelAlloc`/`getdelBuf`
+- `append(key, value)` - Append a value to a key
+- `strlen(key)` - Get the length of the value of a key
 - `incr(key)` - Increment the integer value of a key by one
 - `incrBy(key, delta)` - Increment the integer value by amount
 - `decr(key)` - Decrement the integer value of a key by one
 - `decrBy(key, delta)` - Decrement the integer value by amount
-- `expire(key, seconds)` - Set a timeout on key
-- `ttl(key)` - Get the time to live for a key
-- `exists(keys)` - Determine if keys exist
+- `incrByFloat(key, delta)` - Increment the float value of a key
+
+### Key Commands
+
+- `del(keys)`, `unlink(keys)` - Delete keys (`unlink` frees their memory in the background)
+- `exists(keys)` - Count how many of the keys exist
+- `expire(key, seconds)`, `pexpire(key, milliseconds)` - Set a timeout on a key
+- `expireAt(key, unix_seconds)` - Set the time at which a key expires
+- `persist(key)` - Remove the timeout of a key
+- `ttl(key)`, `pttl(key)` - Get the time to live of a key in seconds or milliseconds
+- `rename(key, new_key)`, `renameNx(key, new_key)` - Rename a key
+- `keyType(key)` - Get the type of the value stored at a key, as `redis.KeyType`
+
+### Hash Commands
+
+- `hget(key, field)`, `hgetAlloc(allocator, key, field)`, `hgetBuf(buf, key, field)` - Get the value of a hash field
+- `hset(key, field, value)` - Set the value of a hash field
+- `hmset(key, fields)` - Set multiple hash fields
+- `hdel(key, fields)` - Delete one or more hash fields
+- `hexists(key, field)` - Determine if a hash field exists
+- `hlen(key)` - Get the number of fields in a hash
+- `hsetnx(key, field, value)` - Set a hash field, only if it doesn't exist
+- `hincrby(key, field, delta)` - Increment the integer value of a hash field
+- `hincrbyfloat(key, field, delta)` - Increment the float value of a hash field
+- `hgetall(key)` - Iterate over the fields and values of a hash
+- `hkeys(key)` - Iterate over the field names of a hash
+- `hvals(key)` - Iterate over the values of a hash
+- `hmget(key, fields)` - Iterate over the values of hash fields, null for a missing field
+
+### List Commands
+
+- `lpush(key, elements)`, `rpush(key, elements)` - Add elements to the start or end of a list
+- `lpop(key)`, `rpop(key)` - Remove and return the first or last element, also as `lpopAlloc`/`lpopBuf` and so on
+- `lpopCount(key, count)`, `rpopCount(key, count)` - Remove and iterate over up to `count` elements
+- `blpop(keys, timeout)`, `brpop(keys, timeout)` - Like `lpop`/`rpop` on the first non-empty list, waiting up to `timeout`; returns the key and the element, also as `blpopAlloc`/`brpopAlloc`
+- `llen(key)` - Get the length of a list
+- `lrange(key, start, stop)` - Iterate over a range of elements
+- `lindex(key, index)` - Get an element by its index, also as `lindexAlloc`/`lindexBuf`
+- `lset(key, index, element)` - Set an element by its index
+- `lrem(key, count, element)` - Remove elements equal to `element`
+- `ltrim(key, start, stop)` - Keep only a range of elements
+
+The timeout of `blpop` and `brpop` is a `?std.Io.Duration`: null waits
+forever, and a zero duration returns almost at once. A `read_timeout` has to
+be longer than it.
+
+### Set Commands
+
+- `sadd(key, members)`, `srem(key, members)` - Add or remove members of a set
+- `scard(key)` - Get the number of members of a set
+- `sismember(key, member)` - Determine if a value is a member of a set
+- `smembers(key)` - Iterate over the members of a set
+- `sinter(keys)`, `sunion(keys)`, `sdiff(keys)` - Iterate over the intersection, union or difference of sets
+- `spop(key)` - Remove and return a random member, also as `spopAlloc`/`spopBuf`
+
+### Query Cursor
+
+`query(name, args)` sends a command and returns a `redis.Reply` cursor that
+reads the reply straight from the connection, without allocating:
+
+```zig
+var reply = try client.query("MGET", &.{ "a", "b", "c" });
+defer reply.deinit();
+
+const len = try reply.readArray() orelse return;
+for (0..len) |_| {
+    if (try reply.readString()) |value| {
+        std.debug.print("{s}\n", .{value});
+    }
+}
+```
+
+- Strings are borrowed from the connection's read buffer and stay valid
+  until the next call on the cursor, `peekKind` included. They can be at
+  most `read_buffer_size` bytes long. A longer one returns
+  `error.ValueTooLarge` and stays unread, so you can read it with
+  `readStringAlloc(allocator)` instead, which copies the value and has no
+  length limit, or move past it with `skipValue()`. With a plain `try`,
+  `deinit` skips it. `readStringBuf(buf)` copies a value into your own
+  buffer, with the same rule when it doesn't fit. Status and error lines
+  always have to fit in the read buffer.
+- `readArray()` returns the number of items that follow. Read them one by
+  one with `readString`, `readInteger`, `readArray` and so on, or skip one
+  with `skipValue`. `peekKind()` tells what kind of value comes next, for
+  replies that come in more than one form.
+- The cursor holds the connection until `deinit`, which skips whatever
+  wasn't read, so you can stop reading at any point.
+- A Redis error reply returns `error.RedisError` from a typed read, such as
+  `readString` or `readInteger`, also for an element inside an array.
+  Reading can continue with the next value. `readValue(allocator)` doesn't
+  return the error; it gives a `redis.Value` with the `err` tag instead.
+  Free the value with `value.deinit(allocator)`.
+
+Commands that change the state of the connection they run on, such as
+MULTI/EXEC, WATCH, SELECT, SUBSCRIBE, MONITOR, HELLO, AUTH and CLIENT, need a
+dedicated `Connection`. On `Client`, connections are shared through the pool,
+so `client.query` with one of these is a compile error (or
+`error.StatefulCommand` for `SCRIPT DEBUG`, whose subcommand is only known
+at runtime). For the same reason, `client.query` needs a command name known
+at compile time. `Connection.query` accepts these commands and names chosen
+at runtime. Commands that make the server send more than one reply, or keep
+sending (the SUBSCRIBE and UNSUBSCRIBE families, MONITOR, SYNC), aren't
+supported until there's an API for them: they are a compile error on
+`Client.query`, and `Connection.query` returns `error.UnsupportedCommand`.
+
+### Pipelining
+
+Queue commands on a `Pipeline` and send them together with
+`exec(allocator)`. It returns one `Pipeline.Result` per command. With an
+arena, free the arena; otherwise use `Pipeline.freeResults`.
+
+Until `exec` reads the replies, the connection can't run other commands. A
+pipeline dropped with commands still queued breaks its connection, since
+part of them may already be sent.
+
+### Errors and Retries
+
+An error that leaves the connection in step with the server, such as a Redis
+error reply, running out of memory or a value of the wrong type, is returned
+and the connection stays usable. An error while reading or writing, after
+which the rest of a reply is unknown, breaks the connection. On `Client`, a
+broken connection is closed and the command is retried on a new one
+(`retry_attempts`, 2 by default), unless the task was canceled. Pipelines
+aren't retried. `query` and the commands that return borrowed values or
+iterators are retried only until their reply starts to arrive. The command may already have run, so a retry can apply it twice.
+Set `retry_attempts = 0` where that matters. On a dedicated `Connection`,
+commands then return `error.ConnectionBroken`; close it and connect again.
 
 ### Server Commands
 
@@ -130,10 +317,9 @@ zig build run
 
 ## Roadmap
 
-- [ ] Pipelining support
 - [ ] Pub/Sub support
 - [ ] Transaction support (MULTI/EXEC)
-- [ ] Data structure commands (lists, sets, hashes)
+- [ ] Sorted set commands
 - [ ] Lua scripting support
 - [ ] Cluster support
 

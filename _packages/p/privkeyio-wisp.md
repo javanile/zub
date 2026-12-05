@@ -10,10 +10,10 @@ keywords:
   - nostr-relay
   - self-hosted
   - websocket
-date: 2026-11-10
+date: 2026-12-03
 category: networking
-updated_at: 2026-11-10T14:39:05+00:00
-last_sync: 2026-11-10T14:39:05Z
+updated_at: 2026-12-03T09:06:12+00:00
+last_sync: 2026-12-03T09:06:12Z
 package_kind: binary
 has_library: false
 has_binary: true
@@ -88,8 +88,12 @@ read kind 1059 should enable AUTH (`auth_required`).
 
 Operational metrics are exposed in Prometheus format at `GET /metrics` on the
 relay's port (connections, events stored/rejected/broadcast, REQ count, rate
-limiting). The endpoint honors the relay's IP allowlist/blocklist, so restrict
-it there or at your reverse proxy/firewall if you don't want it public.
+limiting). By default it answers only direct requests from a loopback peer;
+requests relayed by a proxy (carrying `X-Forwarded-For` or `X-Real-IP`) are
+refused whatever `trust_proxy` says. Set `metrics_public = true`
+(`WISP_METRICS_PUBLIC=true`) to open it, subject to the IP allowlist/blocklist.
+Denying `/metrics` at the proxy is still recommended as defence in depth. See
+[docs/configuration.md](docs/configuration.md#monitoring).
 
 ## Import/Export
 

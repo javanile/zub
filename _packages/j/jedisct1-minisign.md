@@ -12,10 +12,10 @@ keywords:
   - gpg
   - pgp
   - signatures
-date: 2026-09-02
+date: 2026-12-05
 category: systems
-updated_at: 2026-09-02T18:02:07+00:00
-last_sync: 2026-09-02T18:02:07Z
+updated_at: 2026-12-05T14:37:30+00:00
+last_sync: 2026-12-05T14:37:30Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -43,18 +43,18 @@ A dead simple tool to sign files and verify signatures.
   - [Overview](#overview)
   - [Documentation](#documentation)
   - [Installation](#installation)
-    - [Prebuilt Packages](#prebuilt-packages)
+    - [Prebuilt packages](#prebuilt-packages)
     - [Building with Zig](#building-with-zig)
-    - [Building with CMake and GCC or Clang](#building-with-cmake-and-gcc-or-clang)
+    - [Building with cmake and gcc or clang](#building-with-cmake-and-gcc-or-clang)
   - [Usage](#usage)
-    - [Generating a Key Pair](#generating-a-key-pair)
-    - [Signing Files](#signing-files)
-    - [Verifying Signatures](#verifying-signatures)
-  - [Verification of Official Releases](#verification-of-official-releases)
+    - [Generating a key pair](#generating-a-key-pair)
+    - [Signing files](#signing-files)
+    - [Verifying signatures](#verifying-signatures)
+  - [Verification of official releases](#verification-of-official-releases)
   - [Docker](#docker)
-  - [Compatibility with Signify](#compatibility-with-signify)
-  - [Signature Determinism](#signature-determinism)
-  - [Additional Tools, Libraries and Implementations](#additional-tools-libraries-and-implementations)
+  - [Compatibility with signify](#compatibility-with-signify)
+  - [Signature determinism](#signature-determinism)
+  - [Additional tools, libraries and implementations](#additional-tools-libraries-and-implementations)
 
 ## Overview
 
@@ -65,7 +65,9 @@ Minisign is a tool to sign files and verify signatures. It's designed to be:
 - Minimal (focused on doing one thing well)
 - Cross-platform
 
-Minisign uses the [Ed25519](https://ed25519.cr.yp.to/) public-key signature system with small and fast signatures.
+Minisign uses [SLH-DSA](https://csrc.nist.gov/pubs/fips/205/final) signatures, that are expected to remain secure even if large quantum computers are built.
+
+[Ed25519](https://ed25519.cr.yp.to/) keys, with smaller and faster signatures, are also supported.
 
 ## Documentation
 
@@ -73,7 +75,7 @@ For comprehensive documentation, please refer to the [Minisign documentation](ht
 
 ## Installation
 
-### Prebuilt Packages
+### Prebuilt packages
 
 Minisign is available in various package managers:
 
@@ -95,26 +97,28 @@ Minisign is available in various package managers:
 1. With libsodium, dynamically linked:
 
 ```sh
-zig build -Doptimize=ReleaseSmall
+zig build --release=small
 ```
 
 2. With libsodium, statically linked:
 
 ```sh
-zig build -Doptimize=ReleaseSmall -Dstatic
+zig build --release=small -Dstatic
 ```
 
-3. Without libsodium (no dependencies required):
+3. Without libsodium (no dependencies required, easy to cross-compile):
 
 ```sh
-zig build -Doptimize=ReleaseSmall -Dwithout-libsodium
+zig build --release=small -Dwithout-libsodium
 ```
 
 The resulting binary can be found in `zig-out/bin/minisign`.
 
-For faster execution at the cost of larger binary size, you can replace `ReleaseSmall` with `ReleaseFast` in any of the above commands.
+For faster execution at the cost of larger binary size, you can replace `small` with `fast` in any of the above commands.
 
-### Building with CMake and GCC or Clang
+WASI is not supported any more. If you need it, use [minizign](https://github.com/jedisct1/zig-minisign) instead.
+
+### Building with cmake and gcc or clang
 
 **Dependencies:**
 
@@ -147,7 +151,7 @@ cmake -D BUILD_STATIC_EXECUTABLES=1 ..
 
 ## Usage
 
-### Generating a Key Pair
+### Generating a key pair
 
 ```sh
 minisign -G
@@ -155,16 +159,27 @@ minisign -G
 
 This creates:
 
-- A public key (`minisign.pub` by default)
-- A password-protected secret key (`minisign.key` by default)
+- A public key (`minisign2.pub` by default)
+- A password-protected secret key (`~/.minisign/minisign2.key` by default)
 
-### Signing Files
+Minisign 0.12 and earlier can't verify signatures made with this key pair.
+If your users have not upgraded yet, create an Ed25519 key pair instead:
+
+```sh
+minisign -G -E
+```
+
+The files are then named `minisign.pub` and `minisign.key`, so you can have both kinds of keys.
+
+### Signing files
 
 ```sh
 minisign -S -m file.txt
 ```
 
-This creates a signature file named `file.txt.minisig`.
+This creates a signature file named `file.txt.minisig2`, or `file.txt.minisig` with an Ed25519 key.
+
+If you have both kinds of keys, add `-E` to use the Ed25519 key.
 
 To add a trusted comment that will be verified:
 
@@ -172,10 +187,10 @@ To add a trusted comment that will be verified:
 minisign -S -m file.txt -t "Trusted comment here"
 ```
 
-### Verifying Signatures
+### Verifying signatures
 
 ```sh
-minisign -Vm file.txt -p minisign.pub
+minisign -Vm file.txt -p minisign2.pub
 ```
 
 or with a public key directly:
@@ -184,12 +199,18 @@ or with a public key directly:
 minisign -Vm file.txt -P RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3
 ```
 
-## Verification of Official Releases
+## Verification of official releases
 
 Tarballs and precompiled binaries from the project can be verified with the following public key:
 
 ```text
 RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3
+```
+
+Since version 2.0, they are also signed with an SLH-DSA key:
+
+```text
+U0ydTozIP3s57PgrY/1q9ZDA1h28+6Yg2Omth5KCXI18cSA/YcLZe3ks
 ```
 
 ## Docker
@@ -204,26 +225,26 @@ Example of generating a key for the first time and then signing a local file:
 
 ```sh
 docker run -i --rm -v .:/minisign jedisct1/minisign \
-  -s minisign.key -G
+  -s minisign2.key -G
 ```
 
 ```sh
 docker run -i --rm -v .:/minisign jedisct1/minisign \
-  -s minisign.key -S -m files_to_sign
+  -s minisign2.key -S -m files_to_sign
 ```
 
-`-s minisign.key` creates and uses the secret key; the public key will be named `minisign.pub`.
+`-s minisign2.key` creates and uses the secret key; the public key will be named `minisign2.pub`.
 
-Important: create a backup and do not commit or share your generated private key file `minisign.key`.
+Important: create a backup and do not commit or share your generated private key file `minisign2.key`.
 
 Example of verifying a signature using the Docker image:
 
 ```sh
 docker run -i --rm -v .:/minisign jedisct1/minisign \
-  -Vm file_to_verify -p minisign.pub
+  -Vm file_to_verify -p minisign2.pub
 ```
 
-`-p minisign.pub` may be omitted if the default name has been generated.
+`-p minisign2.pub` may be omitted if the default name has been generated.
 
 The image can be verified with the following cosign public key:
 
@@ -234,21 +255,26 @@ OQTDtJeciX9LF9hEbs1J1fzZHRdRhV4OTqcq0jTW9PXnrSSZlk1fbkE/5w==
 -----END PUBLIC KEY-----
 ```
 
-## Compatibility with Signify
+## Compatibility with signify
 
 Minisign is compatible with [signify](https://www.openbsd.org/papers/bsdcan-signify.html), the OpenBSD signing tool. Signatures created with signify can be verified with minisign, and vice versa.
 
-## Signature Determinism
+This only applies to Ed25519 keys.
 
-This implementation uses deterministic signatures, unless libsodium was compiled with the `ED25519_NONDETERMINISTIC` macro defined. This adds random noise to the computation of EdDSA nonces.
+## Signature determinism
+
+This implementation uses deterministic Ed25519 signatures, unless libsodium was compiled with the `ED25519_NONDETERMINISTIC` macro defined. This adds random noise to the computation of EdDSA nonces.
 
 Other implementations can choose to use non-deterministic signatures by default. They will remain fully interoperable with implementations using deterministic signatures.
 
-## Additional Tools, Libraries and Implementations
+SLH-DSA signatures are always randomized, so signing the same file twice gives different signatures.
 
-[minizign](https://github.com/jedisct1/zig-minisign) is now the recommended implementation. This is where new features are going to be implemented.
+## Additional tools, libraries and implementations
+
+[minizign](https://github.com/jedisct1/zig-minisign) is a reference implementation. This is where new features are going to be implemented first.
 
 Other tools and libraries:
+
 - [minisign-misc](https://github.com/JayBrown/minisign-misc) - Set of workflows and scripts for macOS to verify and sign files
 - [go-minisign](https://github.com/jedisct1/go-minisign) - Go module to verify Minisign signatures
 - [rust-minisign](https://github.com/jedisct1/rust-minisign) - Minisign library in pure Rust

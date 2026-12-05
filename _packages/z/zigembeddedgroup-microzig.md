@@ -8,10 +8,10 @@ repository: https://github.com/ZigEmbeddedGroup/microzig
 keywords:
   - embedded
   - hal
-date: 2026-11-19
+date: 2026-12-04
 category: embedded
-updated_at: 2026-11-19T22:09:50+00:00
-last_sync: 2026-11-19T22:09:50Z
+updated_at: 2026-12-04T07:07:11+00:00
+last_sync: 2026-12-04T07:07:11Z
 package_kind: binary
 has_library: false
 has_binary: true
