@@ -6,17 +6,20 @@ author: jinzhongjia
 author_github: jinzhongjia
 repository: https://github.com/jinzhongjia/zig-analyzer
 keywords:
+  - language-server
   - lsp
   - lsp-server
-date: 2026-11-30
-updated_at: 2026-11-30T17:31:00+00:00
-last_sync: 2026-11-30T17:31:00Z
+  - zig-language-server
+  - zig-lsp
+date: 2026-12-06
+updated_at: 2026-12-06T14:04:17+00:00
+last_sync: 2026-12-06T14:04:17Z
 package_kind: binary
 has_library: false
 has_binary: true
 has_distributable_binary: true
-binary_count: 13
-distributable_binary_count: 13
+binary_count: 14
+distributable_binary_count: 14
 multiple_binaries: true
 is_sponsor: false
 sync_priority: normal

@@ -7,10 +7,10 @@ author_github: rockorager
 repository: https://github.com/rockorager/libvaxis
 keywords:
   - tui
-date: 2026-11-27
+date: 2026-12-06
 category: tooling
-updated_at: 2026-11-27T16:29:03+00:00
-last_sync: 2026-11-27T16:29:03Z
+updated_at: 2026-12-06T16:02:07+00:00
+last_sync: 2026-12-06T16:02:07Z
 package_kind: hybrid
 has_library: true
 has_binary: true

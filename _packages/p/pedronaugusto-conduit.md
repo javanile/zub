@@ -8,10 +8,10 @@ repository: https://github.com/pedronaugusto/conduit
 keywords:
   - process
   - pty
-date: 2026-11-11
+date: 2026-11-19
 category: systems
-updated_at: 2026-11-11T14:31:59+00:00
-last_sync: 2026-11-11T14:31:59Z
+updated_at: 2026-11-19T06:36:59+00:00
+last_sync: 2026-11-19T06:36:59Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -112,7 +112,7 @@ is a `std.Io.Duration`. Each function that allocates takes the allocator as
 | | |
 |---|---|
 | `Pty.open(gpa, io, options)` | A new pair; a simulated one over `conduit.testing`'s `Io`. `options`: `rows`, `cols`, `x_pixel`, `y_pixel`, and on Windows `console`. |
-| `pty.readHandle()`, `pty.writeHandle()` | The master, as two handles: the same descriptor twice on POSIX, the two pipes of a pseudoconsole on Windows. `null` once closed. |
+| `pty.readHandle()`, `pty.writeHandle()` | The master, as two handles: the same descriptor twice on POSIX, the two pipes of a pseudoconsole on Windows, the one read for overlapped reads. `null` once closed. |
 | `pty.readFile()`, `pty.writeFile()`, `pty.master()` | Either end, or both, lent as the `std.Io.File`, sharing the handle rather than duplicating it. The `Pty` closes them. |
 | `pty.slaveHandle()` | The terminal end: a descriptor on POSIX, an `HPCON` on Windows. `pty.slaveFile()` is POSIX only. |
 | `pty.resize(io, size)`, `pty.size(io)` | The window size. `size` borrows the pair; it and `resize` share the Windows geometry owner and are safe while another task reads or writes. |
@@ -131,7 +131,7 @@ to read while a wait or Reaper runs.
 |---|---|
 | `Child.spawn(gpa, io, options)` | Start it. `gpa` owns the lifecycle until `deinit` and must outlive the child. |
 | `child.processId()` | A numeric process id on either platform, or `null` after retirement. A snapshot; `kill` holds the identity through signalling. |
-| `child.stdinFile()`, `child.stdoutFile()`, `child.stderrFile()` | Lent `std.Io.File`s: the pipes, or for input and output the master of a child on a pair. The `Child` keeps owning its pipes, and the `Pty` its master. |
+| `child.stdinFile()`, `child.stdoutFile()`, `child.stderrFile()` | Lent `std.Io.File`s: the pipes, or for input and output the master of a child on a pair. The `Child` keeps owning its pipes, and the `Pty` its master. On Windows the output pipes are for overlapped reads, as std's are, and the files say so. |
 | `child.takeStdin()`, `child.takeStdout()`, `child.takeStderr()` | Transfer a created pipe to the caller as an `OwnedFile`, closed with `deinit(io)`; the `Child` no longer closes it. A pair has no pipe to transfer. |
 | `conduit.readAvailable(io, file, buffer)` | What a taken pipe holds now, without waiting for more; 0 once nothing is left at this moment. After the child ends, reading until 0 takes the rest of what it wrote, even while something it started still holds the pipe open. |
 | `child.closeStdin(io)` | Half-close: the child reading to end of file stops waiting on you. |
@@ -139,7 +139,7 @@ to read while a wait or Reaper runs.
 | `child.terminalMaster()` | The master, for a child spawned on a pair. Borrowed from the `Pty`. |
 | `child.stdinWriter(io, buf)`, `child.stdoutReader(io, buf)` | The same, as `std.Io` reader and writer interfaces. |
 | `child.expect(buf)` | An `Expect` over both directions, or `null` if this process holds only one. |
-| `child.output(gpa, io, options)` | Run to the end and collect it: a cap (`max_bytes`, an `aegis.units.Bytes(usize)`), a timeout, a bounded drain, both streams read on their own tasks. |
+| `child.output(gpa, io, options)` | Run to the end and collect it: a cap (`max_bytes`, an `aegis.units.Bytes(usize)`), a timeout, a bounded drain, both streams and the child's end waited on together from the calling task, on any `std.Io`. |
 | `child.exchange(gpa, io, input, options)` | `output` with `input` written alongside and then closed, under one deadline over the input, the run, the reap and the drain. `input` is borrowed and never copied; input the child does not read is not an error; the allocator need not be thread-safe. |
 | `child.exchangeInto(io, input, sinks, options)` | `exchange` with the streams written into the caller's two `*std.Io.Writer`s (`Sinks`), each read straight into its writer's buffer, and how the run ended (`Ended`) returned; `exchange` is this into growing writers. A writer over storage wiped when let go keeps a secret the child prints out of any other memory. Each writer takes at most `max_bytes` and is flushed at the end; one that fails is not written again, its stream is still read to the end, and `error.WriteFailed` follows the run. |
 | `child.wait(io)` | Blocks on the child's exit handle, then reaps when signalling has let go of its identity. |
@@ -163,7 +163,7 @@ makes one from bytes the caller allocated.
 
 `conduit.Cgroup` is the cgroup a Linux child holds. Both cgroup handle types
 keep their descriptors in private fields and allocate nothing. `cgroup.id()` gives its
-directory identity. `Cgroup.openRecorded(path, id)` returns a separate
+directory identity. `Cgroup.openRecorded(io, path, id)` returns a separate
 `Cgroup.Recorded` handle only when the saved inode matches. It holds both the
 cgroup and its parent by descriptor, and copies only the final name into a
 fixed buffer; it allocates nothing. `recorded.remove()` checks the name's
@@ -171,7 +171,7 @@ inode through that parent and removes an empty cgroup with `unlinkat`;
 `recorded.close()` tries removal and closes both descriptors. A replacement
 between the inode check and `unlinkat` can still change the final entry.
 The caller must also compare the boot id saved with the inode:
-`conduit.bootIdentity()` is this boot's, read whole and checked, and
+`conduit.bootIdentity(io)` is this boot's, read whole and checked, and
 `conduit.parseBootIdentity(bytes)` checks one read back from a record; a record
 whose boot is not exactly a UUID proves no boot. On systems without cgroups,
 `openRecorded` returns `null`, and `bootIdentity` is `null` everywhere but Linux.
@@ -187,7 +187,7 @@ child itself exited with, including the system's control-exit status.
 
 `SpawnOptions`: `argv`, `cwd`, `environ` (a `*const std.process.Environ.Map`),
 `stdio`, `detach`, `stderr_to`, `path_search`, `credentials`,
-`resource_limits`, `fd_policy`, `extra_fds`, `channel`, `job_limits`, `parent_death_signal`, `descendants`.
+`resource_limits`, `extra_fds`, `channel`, `job_limits`, `parent_death_signal`, `descendants`.
 
 `descendants = .survive` is the default on every platform. Once the child
 exits normally and is reaped, `deinit` leaves what it started alone. This
@@ -278,7 +278,7 @@ No names or scans of init's children are used to guess the lost edge.
 The native test measures immediate double-forks and repeats them with a
 controlled observer delay; successful runs do not prove the race absent.
 
-Linux subreaping is explicit: call `reaper.enableSubreaper(gpa)` before spawning
+Linux subreaping is explicit: call `reaper.enableSubreaper(gpa, io)` before spawning
 into the Child address passed to `Reaper.init`, then call `start`. It needs
 Linux 5.4 or later and readable procfs. One Reaper owns the process setting;
 a second owner, including `Orphans.start`, is refused with `AlreadyStarted`.
@@ -331,12 +331,15 @@ it is `CREATE_NEW_PROCESS_GROUP`, which is what a console control event can be
 addressed to and nothing more — reaching the tree there is the job object's
 doing, not `detach`'s.
 
-`fd_policy` is what the child is given of the descriptors above 2 that this
-process holds: `.close_on_exec`, the default, which is whatever close-on-exec
-allows, or `.close_all`, which closes every one of them in the child whatever
-its flags say — `close_range` on Linux, a loop elsewhere. On Windows a child is
-given the handles named in an attribute list and nothing else, so both values
-mean the same thing there. Console handles are supplied through the shared
+A child receives its three standard streams and `extra_fds`, and no other
+descriptor of this process, whatever its close-on-exec flag says. On Darwin a
+socket or pipe anyone in the program opens has no flag for a moment after it
+is made, and a child started in that moment would keep it and keep its far
+end waiting; so the child is told what it gets rather than what it does not —
+`POSIX_SPAWN_CLOEXEC_DEFAULT` on Darwin, `posix_spawn_file_actions_addclosefrom_np`
+with glibc 2.34 and later, and `close_range` in a fork child on Linux. On
+Windows a child is given the handles named in an attribute list and nothing
+else, which comes to the same. Console handles are supplied through the shared
 console rather than named in the list; ordinary handles beside them remain
 restricted to the ones the child was given.
 
@@ -345,7 +348,7 @@ the first at descriptor 3, the next at 4 — a listening socket handed over
 the way a service manager hands one, or a pipe for a status protocol. They
 are borrowed, given whatever their close-on-exec flag, and placed correctly
 whatever numbers they already have, including the numbers they are placed
-at. `.close_all` closes what is above them. Windows
+at. Nothing else of this process's crosses. Windows
 numbers no descriptors: each file goes to the child as an inheritable
 duplicate named in the handle list, and in the table of inherited
 descriptors the Microsoft C runtime reads from the startup record
@@ -356,9 +359,9 @@ standard handles stay unnamed.
 
 `channel` is a stream both ways between the parent and the child, beside
 whatever `stdio` is, a terminal included: bytes, with no protocol of its
-own. `Channel.open` makes one; its `child` end goes in `.channel` with the
+own. `Channel.open(io)` makes one; its `child` end goes in `.channel` with the
 name of an environment variable, and the child opens its end with
-`Channel.inherited(environ_map, name)`. On POSIX it is a pair of Unix stream
+`Channel.inherited(io, environ_map, name)`. On POSIX it is a pair of Unix stream
 sockets, the child's end the descriptor after the `extra_fds` and the
 variable its number. On Windows it is a duplex pipe with no name, made as the
 standard library makes a child's pipes, so nothing else can open it; the
@@ -474,17 +477,17 @@ there.
 child when the thread that spawned it ends, however it ends: Linux's
 `PR_SET_PDEATHSIG`, and `error.Unsupported` anywhere else. Where there is no
 such thing, a program that must not leave children running behind a crash
-writes down each child's pid and `conduit.startTime(pid)`, and the next time
+writes down each child's pid and `conduit.startTime(io, pid)`, and the next time
 it runs uses `conduit.killRecorded` to end what it can still prove belongs to
 that process. A recorded cgroup reaches the complete Linux tree.
-`conduit.captureStarted(pid, start)` holds such a process by a pidfd on Linux
+`conduit.captureStarted(io, pid, start)` holds such a process by a pidfd on Linux
 and a stable unique process id on Darwin, taken before the start time is checked (Linux)
 or with it in one lookup (Darwin), so the signal it sends reaches that
 process or nothing; it is `null` for a start time that does not match.
-`conduit.processExists(pid)` says whether any process has an id now, on POSIX
+`conduit.processExists(io, pid)` says whether any process has an id now, on POSIX
 and Windows; one that has ended but is not yet reaped still has it, and a
 reused id is told apart only by the start time written down beside it.
-`conduit.hostName(&buf)` gives the machine's name to write down beside a
+`conduit.hostName(io, &buf)` gives the machine's name to write down beside a
 pid in a lock (POSIX `gethostname`'s; on Windows the DNS host name Winsock's
 `gethostname` returns, as WTF-8).
 `CapturedPid` exposes no token or handle. `captured.processId()` reads its
@@ -587,14 +590,16 @@ otherwise it returns `error.BufferTooSmall`.
 ### Terminal helpers
 
 `conduit.console` exposes Windows `InputRecord` and `KeyEvent`, with
-`keyDown()`, `waitInput(io, handle, timeout)`, `peekInput(handle, buffer)` and
-`readInput(handle, buffer)` for programs reading console input records.
+`keyDown()`, `waitInput(io, handle, timeout)`, `peekInput(io, handle, buffer)` and
+`readInput(io, handle, buffer)` for programs reading console input records.
 
-`rawMode(handle)`, `restore(handle, saved)`, `winSize(handle)`, `isTty(handle)`,
-and — POSIX only — `setWinSize(handle, size)`, `ttyName(handle, buffer)` and
-`foregroundGroup(handle)`, which asks not whether a handle is a terminal but
+`rawMode(io, handle)`, `restore(io, handle, saved)`, `winSize(io, handle)`,
+`isTty(io, handle)`, and — POSIX only — `setWinSize(io, handle, size)`,
+`ttyName(io, handle, buffer)` and `foregroundGroup(io, handle)`, which asks not whether a handle is a terminal but
 whether anything is running *on* it. They take a handle rather than a
-`std.Io.File`: none of them is an operation `std.Io` abstracts. A Windows
+`std.Io.File`: none of them is an operation `std.Io` abstracts. The `Io` says
+whose terminal it is: under `conduit.testing`'s, a simulated pair's window is
+the simulation's to read and set, and the rest are `error.Unsupported`. A Windows
 console is two handles with two unrelated sets of mode flags, so `rawMode` is
 called once for each and works out which it was given, and `winSize` wants the
 output one.
@@ -611,7 +616,7 @@ with no `std.Io` to hand, a panic handler among it, has `std.os.windows`'s
 neither waits for the output to drain, so a terminal that has stopped reading
 cannot hold a program there, on its way out or in a panic.
 
-For a program's own wait on its terminal, POSIX only: `pipe(.{ .nonblocking = true })`
+For a program's own wait on its terminal, POSIX only: `pipe(io, .{ .nonblocking = true })`
 is a pipe with both ends close-on-exec, for a wake such as a resize. Darwin
 has no `pipe2`, so there it is two calls, made under the lock conduit's own
 spawns take, and no child conduit starts is handed it unmarked. A program
@@ -649,13 +654,13 @@ library; `conduit` itself imports it.
 | Linux (musl) | the same | `ubuntu-latest`, built for `x86_64-linux-musl` against Zig's own musl |
 | macOS | the same | `macos-latest` |
 | Windows | `CreatePseudoConsole` and `CreateProcessW` | `windows-latest` |
-| FreeBSD (amd64) | as Linux, but the cgroup: a private reaper supervisor per contained child (`procctl`), and a process's start time, memory and children from `sysctl kern.proc` | `x86_64-freebsd` on its kernel under KVM (release tier) |
+| FreeBSD (amd64) | as Linux, but the cgroup: a private reaper supervisor per contained child (`procctl`), and a process's start time, memory and children from `sysctl kern.proc` | `x86_64-freebsd` on its kernel under KVM (nightly tier) |
 | NetBSD | as Linux | cross-compiled only |
 
 Windows 10 version 1809 is the floor: `CreatePseudoConsole` is imported
 statically rather than looked up. NetBSD is compiled and never run, so what
 holds there is what the sources say and not what a suite has shown. FreeBSD's
-suite runs on FreeBSD's own kernel under KVM in the release tier; the limits
+suite runs on FreeBSD's own kernel under KVM in the nightly tier; the limits
 it keeps are its own defaults (a soft resource limit above the hard one is
 lowered, not refused; a host name may be empty; `/dev/fd` lists three
 descriptors without fdescfs).
@@ -752,8 +757,12 @@ on files; `kill` ends it as a signal it does not catch would, `wait`,
 `waitTimeout`, `tryWait` and a `Reaper` wait for it on the simulation's clock,
 and the run repeats from its seed. What a simulation cannot be (credentials,
 resource and job limits, a parent-death signal) is `error.Unsupported`, and a
-simulated child's own children are not ended with it. Under bay your tests link one
-shakedown and one aegis; without bay, pin the aegis release shakedown pins
+simulated child's own children are not ended with it. No call conduit makes
+reaches the system under that `Io`: every one goes through one door that asks
+the `Io` for the route first. What conduit has of the system's alone (a
+terminal's modes, a channel, the host's name, processes by number, cgroups,
+orphans, Windows consoles) answers `error.Unsupported` there, or `null` where
+its answer is optional. Under bay your tests link one shakedown and one aegis; without bay, pin the aegis release shakedown pins
 (shakedown's README says how).
 
 ```zig

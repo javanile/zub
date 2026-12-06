@@ -7,9 +7,9 @@ author_github: mrtowers
 repository: https://github.com/mrtowers/zig-rc
 keywords:
   - reference-counting
-date: 2026-11-11
-updated_at: 2026-11-11T07:32:20+00:00
-last_sync: 2026-11-11T07:32:20Z
+date: 2026-11-30
+updated_at: 2026-11-30T21:39:11+00:00
+last_sync: 2026-11-30T21:39:11Z
 package_kind: library
 has_library: true
 has_binary: false

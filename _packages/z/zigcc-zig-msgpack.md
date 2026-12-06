@@ -8,10 +8,10 @@ repository: https://github.com/zigcc/zig-msgpack
 keywords:
   - msgpack
   - msgpack-rpc
-date: 2026-09-16
+date: 2026-11-11
 category: data-formats
-updated_at: 2026-09-16T07:54:24+00:00
-last_sync: 2026-09-16T07:54:24Z
+updated_at: 2026-11-11T16:28:26+00:00
+last_sync: 2026-11-11T16:28:26Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -73,13 +73,13 @@ This library is tested and optimized for all major platforms and architectures:
 | -------------------- | --------------- | ------------------------------------- |
 | 0.15.x and older     | 0.0.17          | Legacy support                        |
 | 0.16.0               | Current         | Supported                             |
-| 0.17.0-dev           | Current         | Initial support; CI tracks `master`   |
+| 0.17.0               | Current         | Supported                             |
 
 > **Note:** For Zig 0.15.x and older versions, please use version `0.0.17` of this library.
-> **Note:** The current library requires Zig `0.16.0` or later. Zig `0.17.0-dev` is unreleased; compatibility may change as development continues.
+> **Note:** The current library supports Zig `0.16.0` and `0.17.0`. The minimum required version remains `0.16.0`.
 > **Note:** Both supported versions use `std.Io.Reader` / `std.Io.Writer`. The `msgpack.compat.BufferStream` adapter remains available for the callback-based `Pack` API.
 
-For Zig `0.16.0` and `0.17.0-dev`, follow these steps:
+For Zig `0.16.0` and `0.17.0`, follow these steps:
 
 1.  **Add as a dependency:**
     Add the library to your `build.zig.zon` file. You can fetch a specific commit or branch.
@@ -174,6 +174,123 @@ fn readLimited(
     return decoder.read(allocator);
 }
 ```
+
+### Zero-copy Decoding
+
+`SliceDecoder` decodes from an in-memory buffer without copying `str`, `bin`
+or `ext` bodies: they become slices into the input, and only arrays and maps
+are allocated. The payload is valid only while the input buffer is valid and
+must be released with `Payload.freeBorrowed`:
+
+```zig
+var decoder = msgpack.SliceDecoder{ .input = encoded };
+const payload = try decoder.read(allocator);
+defer payload.freeBorrowed(allocator);
+```
+
+`msgpack.decodeBorrowed(encoded, allocator)` is the one-shot form. `bin` and
+`ext` values are still `[]u8` for API compatibility but must be treated as
+read-only. Use `Payload.deepClone` when the data must outlive the input, and
+note that typed decoding (`readAs`) remains owned-only.
+
+### Typed Encoding and Decoding
+
+`Encoder.writeValue` / `Decoder.readAs` / `Decoder.parseAs` serialize Zig values
+directly, without building an intermediate `Payload` tree. `parseAs` returns a
+`Parsed(T)` that owns an arena, so a single `deinit` releases the value and all
+nested allocations.
+
+```zig
+const User = struct {
+    id: u64,
+    name: []const u8,
+    tags: []const []const u8,
+    active: bool = true,
+};
+
+var buffer: [1024]u8 = undefined;
+var writer = std.Io.Writer.fixed(&buffer);
+const encoder: msgpack.Encoder = .{ .writer = &writer };
+try encoder.writeValue(User{ .id = 1, .name = "Alice", .tags = &.{ "admin", "dev" } });
+
+var reader = std.Io.Reader.fixed(writer.buffered());
+const decoder: msgpack.Decoder = .{ .reader = &reader };
+var parsed = try decoder.parseAs(User, allocator);
+defer parsed.deinit();
+std.debug.print("{s}\n", .{parsed.value.name});
+```
+
+Type mapping:
+
+- integers and floats use the smallest lossless MessagePack format;
+- `[]const u8` / `[]u8` encode as `str`; use `msgpack.Bin` for `bin`;
+- slices, arrays and vectors encode as arrays; tuples as arrays;
+- named structs encode as maps keyed by field name by default
+  (`ValueOptions.struct_as_map = false` switches to arrays);
+- enums encode as their integer tag
+  (`ValueOptions.enum_as_string = true` switches to names);
+- optionals use `nil`; tagged unions encode as a one-entry map
+  `{ "tag": payload }`;
+- `msgpack.Str`, `msgpack.Bin`, `msgpack.EXT`, `msgpack.Timestamp` and
+  `msgpack.Payload` are supported directly.
+
+Decoding accepts both map and array forms for structs, and both integer and
+string forms for enums. Unknown struct fields are skipped; missing fields use
+their default value or fail. `ParseLimits` (including `max_depth`) applies to
+typed decoding as well.
+
+Custom types can define their own encoding:
+
+```zig
+const Id = struct {
+    bytes: [16]u8,
+
+    pub fn msgpackWrite(self: Id, w: anytype) !void {
+        try w.writeBinaryValue(&self.bytes);
+    }
+
+    pub fn msgpackRead(r: anytype, allocator: std.mem.Allocator) !Id {
+        const bytes = try r.readBinary(allocator);
+        defer allocator.free(bytes);
+        if (bytes.len != 16) return error.InvalidType;
+        return .{ .bytes = bytes[0..16].* };
+    }
+};
+```
+
+`readAs(T, allocator)` is the allocation-lean variant: on error, partially
+decoded values are not freed (like `std.json.parseFromSliceLeaky`), so pass an
+arena allocator or prefer `parseAs`.
+
+### Scalar Helpers and EXT Bodies
+
+Some protocols embed a MessagePack scalar inside another value, such as an
+integer inside an `EXT` body. `Encoder` and `Decoder` expose allocator-free
+helpers for reading and writing one scalar at a time:
+
+```zig
+var buffer: [msgpack.MAX_SCALAR_LEN]u8 = undefined;
+var writer = std.Io.Writer.fixed(&buffer);
+const encoder: msgpack.Encoder = .{ .writer = &writer };
+try encoder.writeInt(-42); // also writeUint, writeBool, writeFloat
+
+var reader = std.Io.Reader.fixed(writer.buffered());
+const decoder: msgpack.Decoder = .{ .reader = &reader };
+const value = try decoder.readInt(); // also readUint, readBool, readFloat
+```
+
+`EXT` convenience wrappers build on the same helpers. Encoding writes into a
+caller-owned buffer; decoding requires the ext body to contain exactly one
+scalar:
+
+```zig
+var ext_buffer: [msgpack.MAX_SCALAR_LEN]u8 = undefined;
+const ext = try msgpack.extFromInt(0, value, &ext_buffer);
+const decoded = try ext.decodeInt(); // decoded == value
+```
+
+`extFromUint`, `extFromBool`, `extFromFloat`, `EXT.decodeUint`,
+`EXT.decodeBool` and `EXT.decodeFloat` are also available.
 
 ### Combined Reader/Writer API
 
@@ -451,15 +568,16 @@ msgpack.MsgPackError.ExtDataTooLarge     // Extension payload too large
 
 ## API Overview
 
-- **`msgpack.Encoder`**: Borrows a `*std.Io.Writer`; `write(payload)` encodes without an allocator or implicit flush.
-- **`msgpack.Decoder`**: Borrows a `*std.Io.Reader`; `read(allocator)` decodes one owned payload with runtime `.limits`; omitted limits use the defaults.
+- **`msgpack.Encoder`**: Borrows a `*std.Io.Writer`; `write(payload)` encodes without an allocator or implicit flush; `writeInt` / `writeUint` / `writeBool` / `writeFloat` write one scalar.
+- **`msgpack.Decoder`**: Borrows a `*std.Io.Reader`; `read(allocator)` decodes one owned payload with runtime `.limits`; omitted limits use the defaults. `readInt` / `readUint` / `readBool` / `readFloat` decode one scalar without an allocator.
 - **`msgpack.PackerIO`**: Combined standard-I/O codec; existing `init(reader, writer)`, `write(payload)`, and `read(allocator)` APIs remain supported.
 - **`msgpack.packIO`**: Convenience constructor equivalent to `PackerIO.init`.
 - **`msgpack.Pack`**: Generic callback-based encoder/decoder with default parsing limits.
 - **`msgpack.PackWithLimits`**: Generic callback-based encoder/decoder with compile-time parsing limits.
 - **`msgpack.Payload`**: A union that represents any MessagePack type. It provides methods for creating and interacting with different data types (e.g., `mapPayload`, `strToPayload`, `mapGet`).
+- **`msgpack.EXT`**: Extension value; `decodeInt` / `decodeUint` / `decodeBool` / `decodeFloat` read a scalar body, and `extFromInt` / `extFromUint` / `extFromBool` / `extFromFloat` encode one into a caller-owned buffer.
 - **`msgpack.ParseLimits`**: Configuration struct for parser safety limits.
-- **Constant Structures**: `FixLimits`, `IntBounds`, `FixExtLen`, `TimestampExt`, `MarkerBase` - organized constants for better code clarity.
+- **Constant Structures**: `FixLimits`, `IntBounds`, `FixExtLen`, `TimestampExt`, `MarkerBase` - organized constants for better code clarity; `MAX_SCALAR_LEN` is the maximum encoded size of one scalar.
 
 ### Type Conversion Methods
 
@@ -482,6 +600,45 @@ msgpack.MsgPackError.ExtDataTooLarge     // Extension payload too large
 **Generic keys** (any Payload type):
 - `mapPutGeneric(key: Payload, value: Payload)`
 - `mapGetGeneric(key: Payload) ?Payload`
+
+**Ownership transfer**:
+- `fetchRemove(key: Payload) ?KeyValuePair` - removes an entry and returns the stored key and value to the caller
+
+### Ownership Model
+
+A payload and every value nested inside it are allocated with the same
+allocator, the one passed to the decoder or constructor. This is a stable
+guarantee:
+
+- Scalars (`nil`, `bool`, `int`, `uint`, `float`, `timestamp`) own no heap memory.
+- `str`, `bin` and `ext` own exactly one byte slice.
+- `arr` owns exactly its element slice.
+- `map` owns its hash table plus the key/value payloads stored in it.
+
+`Payload.free(allocator)` releases the whole tree. When only part of the tree
+should survive (for example, handing out elements of an RPC envelope), detach
+the children first:
+
+```zig
+// Envelope: [type, msgid, method, params]
+var frame = try decoder.read(allocator);
+defer frame.free(allocator); // Detached slots are nil, so this stays safe.
+
+const params = try frame.take(3);
+defer params.free(allocator);
+const method = try frame.take(2);
+defer method.free(allocator);
+// frame still owns type and msgid; frame.free releases them.
+```
+
+- `Payload.take(index) !Payload` detaches one array element and replaces it
+  with `.nil`.
+- `Map.fetchRemove(key) ?KeyValuePair` removes a map entry and returns both the
+  stored key and value.
+- `Payload.freeShallow(allocator)` frees only the node's own storage (string or
+  binary bytes, array slice, or map table) without touching children, then
+  resets the payload to `.nil`. It is useful after detaching the children you
+  want to keep.
 
 ## Implementation Notes
 
@@ -508,7 +665,7 @@ This library uses an **iterative parser** (not recursive) to provide strong secu
 - Zero memory leaks verified by GPA (General Purpose Allocator) in tests
 - Safe to parse untrusted data from network, files, or user input
 
-### Zig 0.16 and 0.17 Development Compatibility
+### Zig 0.16 and 0.17 Compatibility
 
 Both supported versions use `std.Io.Reader` / `std.Io.Writer` and allocator-taking
 `std.ArrayList` methods directly. Compatibility branches for older compilers have
@@ -516,10 +673,10 @@ been removed.
 
 The `src/compat.zig` module retains `BufferStream` and `fixedBufferStream` as
 in-memory stream adapters for the callback-based `Pack` API. They have the same
-implementation on Zig 0.16 and 0.17 development builds; they do not enable support
+implementation on Zig 0.16.0 and 0.17.0; they do not enable support
 for older compilers.
 
-The minimum supported Zig version remains `0.16.0`. CI tests Zig `0.16.0` and the latest `master` development build. Code formatting is checked with Zig `0.16.0`, since development compiler formatters may introduce syntax migrations.
+The minimum supported Zig version remains `0.16.0`. CI tests the pinned stable versions Zig `0.16.0` and `0.17.0`. Code formatting remains checked with Zig `0.16.0` to preserve compatibility with the minimum supported compiler.
 
 ## Testing
 
