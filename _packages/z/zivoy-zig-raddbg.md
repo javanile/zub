@@ -7,9 +7,9 @@ author_github: zivoy
 repository: https://github.com/zivoy/zig-raddbg
 keywords:
   - debugger
-date: 2026-11-05
-updated_at: 2026-11-05T03:59:23+00:00
-last_sync: 2026-11-05T03:59:23Z
+date: 2026-12-05
+updated_at: 2026-12-05T22:24:20+00:00
+last_sync: 2026-12-05T22:24:20Z
 package_kind: hybrid
 has_library: true
 has_binary: true
