@@ -1,0 +1,131 @@
+---
+title: texzel
+description: A pure Zig library for BCn texture encoding/decoding.
+license: MIT
+author: tailflare
+author_github: tailflare
+repository: https://github.com/tailflare/texzel
+keywords:
+  - bc1
+  - bc6h
+  - bc7
+  - bcn
+  - compression
+  - dxt
+  - dxt1
+  - dxt3
+  - dxt5
+  - encoding
+  - rgtc
+  - s3tc
+  - texture
+date: 2026-12-08
+category: systems
+updated_at: 2026-12-08T18:29:03+00:00
+last_sync: 2026-12-08T18:29:03Z
+package_kind: hybrid
+has_library: true
+has_binary: true
+has_distributable_binary: true
+binary_count: 1
+distributable_binary_count: 1
+multiple_binaries: false
+is_sponsor: false
+sync_priority: normal
+sync_source: zigistry
+permalink: /packages/tailflare/texzel/
+---
+
+# Texzel
+
+[![CI](https://img.shields.io/github/actions/workflow/status/tailflare/texzel/main_ci.yml?branch=main&label=CI)](https://github.com/tailflare/texzel/actions/workflows/main_ci.yml)
+[![License](https://img.shields.io/github/license/tailflare/texzel)](https://github.com/tailflare/texzel/blob/main/LICENSE)
+[![Zig](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftailflare%2Ftexzel%2Fmain%2Fbuild.zig.zon&search=minimum_zig_version%5Cs%2A%3D%5Cs%2A%22%28%5B%5E%22%2B%5D%2B%29&replace=%241&label=zig&color=f7a41d&logo=zig&logoColor=white)](https://github.com/tailflare/texzel/blob/main/build.zig.zon)
+[![Docs](https://img.shields.io/badge/docs-docs.tailflare.com%2Ftexzel-blue)](https://docs.tailflare.com/texzel/)
+
+A pure Zig library for encoding and decoding textures, with no dependencies.
+
+Early days: the API may change. Please open an issue if a texture decodes wrong.
+
+## Formats
+
+| Format | Decode | Encode | Notes |
+|---|---|---|---|
+| Raw | ✅ | ✅ | Any pixel layout, with swizzles. Common ones included, like 5:6:5, 10:10:10:2, 11:11:10 float, RGB9E5 and snorm `R8S` to `RG16S` |
+| BC1 | ✅ | ✅ | Alpha below 255 is encoded as transparent |
+| BC2, BC3 | ✅ | ✅ | |
+| BC4, BC5 | ✅ | ✅ | Signed as `bc4_snorm`, `bc5_snorm` |
+| BC6 | ✅ | ✅ | Signed with `.is_signed = true` |
+| BC7 | ✅ | ✅ | |
+| ETC1, ETC2 RGB | ✅ | ✅ | Including the T, H and planar modes |
+| ETC2 RGBA1, RGBA8 | ✅ | ✅ | RGBA1 encodes alpha below 128 as transparent |
+| EAC R11, RG11 | ✅ | ✅ | Signed as `eac_r11_snorm`, `eac_rg11_snorm` |
+| ASTC | ✅ | ❌ | 4x4 to 12x12. LDR (`astc_4x4`, `.srgb` option) to 8 bits, HDR (`astc_hdr_4x4`) to halves |
+
+## Files
+
+- `readTexture` reads any file below whole, as a `core.Texture`. `readFile` reads one as pixels, and `writeFile` writes single images. `ReadOptions` caps sizes, so a bad file can't ask for gigabytes.
+- PNG: every color type and bit depth, interlaced or not, with transparency. Writes 8 bit gray, RGB or RGBA.
+- BMP: 1 to 32 bit, palettes, RLE4 and RLE8, bitfield masks. Writes 24 bit, or 32 with alpha.
+- TGA: true color, gray and color mapped, raw or RLE. Writes 24 bit, or 32 with alpha, RLE by default.
+- EXR: scanline files, uncompressed, RLE, ZIPS or ZIP, half or float. Not PIZ, PXR24, B44, DWA, tiled, deep or multipart.
+- `container.dds`: DDS with DX10 and legacy headers, arrays, cubemaps, 3D textures and mips.
+- `container.ktx2`: KTX2 the same way, including ETC, EAC and ASTC. Reads zstd and zlib supercompression, writes zlib. Not Basis Universal.
+
+## Textures
+
+A `core.Texture` is a `core.Shape` (format, size, mips, layers, cube faces, depth, alpha mode) and its bytes. DDS and KTX2 both read and write one, so either converts to the other.
+
+`core.Format` lists every format texzel can size, with its layout, codec, and Vulkan and DXGI numbers. `decodeSurface` and `encodeSurface` convert one surface of any of them to pixels and back, and `convertTexture` a whole texture to another format. `Images.premultiply` and `unpremultiply` change alpha mode.
+
+## Mips
+
+`regenerateMips` remakes a texture's lower levels in its own format. Each cube face and layer gets its own chain, with the edges faces share averaged so they don't seam, and volumes shrink in depth too. `decodeTexture` and `encodeTexture` convert every surface to `Images` and back, and `generateMips` works on those.
+
+`core.mips.generate` makes the levels below one image or volume in any pixel format. It averages in float, in linear light for sRGB, weights colour by alpha, and bleeds colour into clear texels so filtering doesn't darken edges. `core.mips.bleed` does the last part on its own. `.alpha_cutoff` keeps cutout textures like foliage from thinning out, and `.normals` renormalizes normal maps, rebuilding Z for two-channel ones like BC5.
+
+## Threads
+
+Nothing uses threads unless given an `Io`. `encodeParallel`, `decodeParallel` and the `io` in `EncodeOptions`, `DecodeOptions` and `decodeTexture` spread rows of blocks over its threads, with the same output. Large textures gain the most, see [bench/README.md](bench/README.md#threads).
+
+## Usage
+
+```
+zig fetch --save git+https://github.com/tailflare/texzel
+```
+
+```zig
+// build.zig
+const texzel = b.dependency("texzel", .{ .target = target, .optimize = optimize });
+exe_mod.addImport("texzel", texzel.module("texzel"));
+```
+
+```zig
+const image = try texzel.readFile(allocator, texzel.pixel_formats.RGBA8U, file_bytes, .{});
+defer image.deinit();
+
+const bc7 = try texzel.encode(allocator, .bc7, texzel.pixel_formats.RGBA8U, image, .{});
+defer allocator.free(bc7);
+
+const back = try texzel.decode(allocator, .bc7, texzel.pixel_formats.RGBA16F, image.dimensions, bc7, .{});
+defer back.deinit();
+
+const exr = try texzel.writeFile(allocator, .exr, texzel.pixel_formats.RGBA16F, back, .{ .alpha = true });
+defer allocator.free(exr);
+```
+
+`encodeInto`, `decodeInto`, `encodeSurfaceInto` and `decodeSurfaceInto` work in buffers of your own and allocate nothing. `compressedSize` and `Format.imageSize` give the bytes to provide.
+
+Texzel tracks Zig master, see `minimum_zig_version` in [build.zig.zon](build.zig.zon).
+
+## Benchmarks
+
+`zig build bench -Doptimize=ReleaseFast` compares texzel with bcdec, etcdec, stb_dxt, bc7enc, etcpak and astcenc. Results are in [bench/README.md](bench/README.md).
+
+## License
+
+MIT, see [LICENSE](LICENSE). 
+
+BC6 and BC7 are based on [bcdec](https://github.com/iOrange/bcdec) and [block_compression](https://github.com/hasenbanck/block_compression). KTX2's data format descriptors follow [KTX-Software](https://github.com/KhronosGroup/KTX-Software)'s dfdutils.
+
+Third-party notices and test image licenses are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

@@ -12,10 +12,10 @@ keywords:
   - gpg
   - pgp
   - signatures
-date: 2026-12-05
+date: 2026-12-08
 category: systems
-updated_at: 2026-12-05T14:37:30+00:00
-last_sync: 2026-12-05T14:37:30Z
+updated_at: 2026-12-08T19:49:21+00:00
+last_sync: 2026-12-08T19:49:21Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -52,8 +52,6 @@ A dead simple tool to sign files and verify signatures.
     - [Verifying signatures](#verifying-signatures)
   - [Verification of official releases](#verification-of-official-releases)
   - [Docker](#docker)
-  - [Compatibility with signify](#compatibility-with-signify)
-  - [Signature determinism](#signature-determinism)
   - [Additional tools, libraries and implementations](#additional-tools-libraries-and-implementations)
 
 ## Overview
@@ -90,7 +88,7 @@ Minisign is available in various package managers:
 **Dependencies:**
 
 - [libsodium](https://libsodium.org/) (optional)
-- [zig](https://ziglang.org) (version 0.15.1 or later)
+- [zig](https://ziglang.org) (version 0.17.0 or later)
 
 **Compilation options:**
 
@@ -196,7 +194,7 @@ minisign -Vm file.txt -p minisign2.pub
 or with a public key directly:
 
 ```sh
-minisign -Vm file.txt -P RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3
+minisign -Vm file.txt -P U0ydTozIP3s57PgrY/1q9ZDA1h28+6Yg2Omth5KCXI18cSA/YcLZe3ks
 ```
 
 ## Verification of official releases
@@ -207,7 +205,7 @@ Tarballs and precompiled binaries from the project can be verified with the foll
 RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3
 ```
 
-Since version 2.0, they are also signed with an SLH-DSA key:
+Since version 2.0.0, they are also signed with an SLH-DSA key:
 
 ```text
 U0ydTozIP3s57PgrY/1q9ZDA1h28+6Yg2Omth5KCXI18cSA/YcLZe3ks
@@ -246,29 +244,6 @@ docker run -i --rm -v .:/minisign jedisct1/minisign \
 
 `-p minisign2.pub` may be omitted if the default name has been generated.
 
-The image can be verified with the following cosign public key:
-
-```text
------BEGIN PUBLIC KEY-----
-MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAExjZWrlc6c58W7ZzmQnx6mugty99C
-OQTDtJeciX9LF9hEbs1J1fzZHRdRhV4OTqcq0jTW9PXnrSSZlk1fbkE/5w==
------END PUBLIC KEY-----
-```
-
-## Compatibility with signify
-
-Minisign is compatible with [signify](https://www.openbsd.org/papers/bsdcan-signify.html), the OpenBSD signing tool. Signatures created with signify can be verified with minisign, and vice versa.
-
-This only applies to Ed25519 keys.
-
-## Signature determinism
-
-This implementation uses deterministic Ed25519 signatures, unless libsodium was compiled with the `ED25519_NONDETERMINISTIC` macro defined. This adds random noise to the computation of EdDSA nonces.
-
-Other implementations can choose to use non-deterministic signatures by default. They will remain fully interoperable with implementations using deterministic signatures.
-
-SLH-DSA signatures are always randomized, so signing the same file twice gives different signatures.
-
 ## Additional tools, libraries and implementations
 
 [minizign](https://github.com/jedisct1/zig-minisign) is a reference implementation. This is where new features are going to be implemented first.
@@ -279,7 +254,7 @@ Other tools and libraries:
 - [go-minisign](https://github.com/jedisct1/go-minisign) - Go module to verify Minisign signatures
 - [rust-minisign](https://github.com/jedisct1/rust-minisign) - Minisign library in pure Rust
 - [rsign2](https://github.com/jedisct1/rsign2) - Reimplementation of the command-line tool in Rust
-- [minisign (go)](https://github.com/aead/minisign) - Rewrite in Go language (CLI and library)
+- [minisign (go)](https://codeberg.org/aead/minisign) - Go implementation (CLI and library)
 - [minisign-verify](https://github.com/jedisct1/rust-minisign-verify) - Small Rust crate to verify Minisign signatures
 - [minisign-net](https://github.com/bitbeans/minisign-net) - .NET library for Minisign signatures
 - [minisign](https://github.com/chm-diederichs/minisign) - JavaScript implementation
@@ -289,3 +264,4 @@ Other tools and libraries:
 - [minisign](https://hexdocs.pm/minisign/Minisign.html) - Elixir implementation (verification only)
 - [minisign-java](https://github.com/linux-china/minisign-java) - Java implementation
 - [minisign4j](https://codeberg.org/FalsePattern/minisign4j) - Java implementation (CLI and library)
+- [minisign-jolt](https://github.com/jlt-commons/minisign-jolt) - Jolt implementation

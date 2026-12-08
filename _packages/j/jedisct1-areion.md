@@ -11,10 +11,10 @@ keywords:
   - areion512-md
   - hash
   - permutation
-date: 2026-07-21
+date: 2026-11-19
 category: systems
-updated_at: 2026-07-21T09:22:42+00:00
-last_sync: 2026-07-21T09:22:42Z
+updated_at: 2026-11-19T05:40:06+00:00
+last_sync: 2026-11-19T05:40:06Z
 package_kind: library
 has_library: true
 has_binary: false

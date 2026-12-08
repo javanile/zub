@@ -8,9 +8,9 @@ repository: https://github.com/aw1875/ollama.zig
 keywords:
   - ollama
   - ollama-client
-date: 2026-09-03
-updated_at: 2026-09-03T03:04:44+00:00
-last_sync: 2026-09-03T03:04:44Z
+date: 2026-11-03
+updated_at: 2026-11-03T00:49:45+00:00
+last_sync: 2026-11-03T00:49:45Z
 package_kind: library
 has_library: true
 has_binary: false
