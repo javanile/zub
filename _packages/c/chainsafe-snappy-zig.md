@@ -6,9 +6,9 @@ author: ChainSafe
 author_github: ChainSafe
 repository: https://github.com/ChainSafe/snappy.zig
 keywords:
-date: 2026-04-20
-updated_at: 2026-04-20T13:02:45+00:00
-last_sync: 2026-04-20T13:02:45Z
+date: 2026-12-03
+updated_at: 2026-12-03T12:35:06+00:00
+last_sync: 2026-12-03T12:35:06Z
 package_kind: library
 has_library: true
 has_binary: false

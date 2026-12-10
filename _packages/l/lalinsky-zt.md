@@ -9,10 +9,10 @@ keywords:
   - html
   - template
   - web-development
-date: 2026-11-18
+date: 2026-12-05
 category: tooling
-updated_at: 2026-11-18T12:43:06+00:00
-last_sync: 2026-11-18T12:43:06Z
+updated_at: 2026-12-05T14:00:16+00:00
+last_sync: 2026-12-05T14:00:16Z
 package_kind: hybrid
 has_library: true
 has_binary: true

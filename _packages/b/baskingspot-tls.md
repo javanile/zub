@@ -11,10 +11,10 @@ keywords:
   - sans-io
   - tls
   - tls13
-date: 2026-12-07
+date: 2026-12-09
 category: networking
-updated_at: 2026-12-07T14:16:33+00:00
-last_sync: 2026-12-07T14:16:33Z
+updated_at: 2026-12-09T15:57:31+00:00
+last_sync: 2026-12-09T15:57:31Z
 package_kind: library
 has_library: true
 has_binary: false
@@ -82,7 +82,7 @@ Not implemented:
 ## Install
 
 ```sh
-zig fetch --save https://baskingspot.dev/tls/v0.6.0.tar.gz
+zig fetch --save https://baskingspot.dev/tls/v0.7.0.tar.gz
 ```
 
 Add the module to your build:
@@ -126,6 +126,15 @@ PKG_CONFIG_PATH = "${pkgs.openssl.dev}/lib/pkgconfig";
 
 Without the `.pc` file a libcrypto build fails while translating the headers
 with a message about the dynamic system library `crypto` and no search paths.
+
+The symbol prefix is a packaging choice, not an aws-lc default: nixpkgs
+enables it (`symbolPrefix = "AWS_LC"`, nixpkgs 5.14 and later), while
+distribution builds such as Wolfi's ship the library unprefixed. Zig's
+translate-c cannot evaluate the prefixed header's `BORINGSSL_ADD_PREFIX`
+aliases, and defining `BORINGSSL_PREFIX` on the command line fails the same
+way. Under nixpkgs, build the unprefixed package for the dependency,
+`aws-lc.override { symbolPrefix = null; }`. It still installs
+`libcrypto-awslc.so`, which tls resolves through pkg-config.
 
 Native verifies RSA PKCS#1 v1.5 certificate-chain signatures and RSA-PSS
 CertificateVerify with SHA-256, SHA-384, and SHA-512. It loads unencrypted

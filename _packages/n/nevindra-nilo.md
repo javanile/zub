@@ -23,10 +23,10 @@ keywords:
   - sqlite
   - web-framework
   - websocket
-date: 2026-11-11
+date: 2026-12-06
 category: tooling
-updated_at: 2026-11-11T00:13:47+00:00
-last_sync: 2026-11-11T00:13:47Z
+updated_at: 2026-12-06T04:06:55+00:00
+last_sync: 2026-12-06T04:06:55Z
 package_kind: hybrid
 has_library: true
 has_binary: true

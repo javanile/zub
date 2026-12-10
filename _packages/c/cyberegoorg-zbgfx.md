@@ -9,10 +9,10 @@ keywords:
   - bgfx
   - bgfx-graphics-library
   - gamedev
-date: 2026-11-09
+date: 2026-12-08
 category: game-development
-updated_at: 2026-11-09T17:12:49+00:00
-last_sync: 2026-11-09T17:12:49Z
+updated_at: 2026-12-08T22:44:20+00:00
+last_sync: 2026-12-08T22:44:20Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -169,10 +169,6 @@ zig-out/bin/shader-runtime
 ### [ZGui](examples/zgui/)
 
 Minimal setup for zgui/ImGui.
-
-> [!IMPORTANT]
->
-> - Disabled until `zgui` migrate to zig 0.17.0.
 
 ```sh
 zig-out/bin/zgui
