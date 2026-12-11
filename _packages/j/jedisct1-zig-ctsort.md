@@ -10,10 +10,10 @@ keywords:
   - djbsort
   - sort
   - sorting
-date: 2026-07-13
+date: 2026-11-02
 category: data-formats
-updated_at: 2026-07-13T12:44:35+00:00
-last_sync: 2026-07-13T12:44:35Z
+updated_at: 2026-11-02T05:57:15+00:00
+last_sync: 2026-11-02T05:57:15Z
 package_kind: hybrid
 has_library: true
 has_binary: true

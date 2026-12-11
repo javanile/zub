@@ -7,9 +7,9 @@ author_github: kristoff-it
 repository: https://github.com/kristoff-it/ziggy
 keywords:
   - serialization-format
-date: 2026-10-23
-updated_at: 2026-10-23T16:05:41+00:00
-last_sync: 2026-10-23T16:05:41Z
+date: 2026-12-08
+updated_at: 2026-12-08T23:16:29+00:00
+last_sync: 2026-12-08T23:16:29Z
 package_kind: hybrid
 has_library: true
 has_binary: true

@@ -9,10 +9,10 @@ keywords:
   - binary-data
   - serialization
   - serialization-library
-date: 2026-10-30
+date: 2026-11-27
 category: data-formats
-updated_at: 2026-10-30T15:02:17+00:00
-last_sync: 2026-10-30T15:02:17Z
+updated_at: 2026-11-27T05:18:01+00:00
+last_sync: 2026-11-27T05:18:01Z
 package_kind: library
 has_library: true
 has_binary: false

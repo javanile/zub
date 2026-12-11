@@ -8,9 +8,9 @@ repository: https://github.com/kristoff-it/zine
 keywords:
   - ssg
   - static-site-generator
-date: 2026-11-05
-updated_at: 2026-11-05T17:16:06+00:00
-last_sync: 2026-11-05T17:16:06Z
+date: 2026-12-10
+updated_at: 2026-12-10T20:01:56+00:00
+last_sync: 2026-12-10T20:01:56Z
 package_kind: binary
 has_library: false
 has_binary: true

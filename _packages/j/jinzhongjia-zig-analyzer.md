@@ -11,9 +11,9 @@ keywords:
   - lsp-server
   - zig-language-server
   - zig-lsp
-date: 2026-12-06
-updated_at: 2026-12-06T14:04:17+00:00
-last_sync: 2026-12-06T14:04:17Z
+date: 2026-12-10
+updated_at: 2026-12-10T01:43:20+00:00
+last_sync: 2026-12-10T01:43:20Z
 package_kind: binary
 has_library: false
 has_binary: true

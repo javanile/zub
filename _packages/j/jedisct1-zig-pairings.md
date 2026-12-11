@@ -11,9 +11,9 @@ keywords:
   - pairing
   - pairing-cryptography
   - pairings
-date: 2026-09-09
-updated_at: 2026-09-09T19:27:18+00:00
-last_sync: 2026-09-09T19:27:18Z
+date: 2026-11-10
+updated_at: 2026-11-10T05:00:23+00:00
+last_sync: 2026-11-10T05:00:23Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -29,25 +29,33 @@ permalink: /packages/jedisct1/zig-pairings/
 
 # Pairings for Zig
 
-A pairing-friendly elliptic curve library for Zig, implementing BLS12-381 and BN462 at the 128-bit security level.
+A pairing-friendly elliptic curve library for Zig. Implements BLS12-381 and BN462.
 
-Useful for BLS signatures, zero-knowledge proofs, etc.
+Useful for BLS signatures, zero-knowledge proofs, or anything else that needs pairings.
 
-This work is based on [`draft-irtf-cfrg-pairing-friendly-curves-14`](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-pairing-friendly-curves-14).
+It follows revision 14 of the [`draft-irtf-cfrg-pairing-friendly-curves`](https://datatracker.ietf.org/doc/draft-irtf-cfrg-pairing-friendly-curves/14/) spec, which recommends these two curves at the 128-bit security level.
 
 ## Curves
 
 ### BLS12-381
 
-The primary curve, widely used in Ethereum 2.0, Zcash, and other systems.
+The main curve. Ethereum, Zcash, and a bunch of other systems already use it.
 
-- G1: Points on E(Fp): y^2 = x^3 + 4 (projective coordinates)
-- G2: Points on the sextic twist E'(Fp2): y^2 = x^3 + 4(u+1) (projective coordinates)
-- GT: Target group in Fp12, reached via optimal Ate pairing
+Its security level is about 126 bits, not 128.
+
+- G1: points on E(Fp): y^2 = x^3 + 4
+- G2: points on the sextic twist E'(Fp2): y^2 = x^3 + 4(u+1)
+- GT: target group in Fp12, reached via the optimal Ate pairing
+
+Points use the same encoding as Zcash and most other libraries, as described in Section 5 of the draft.
 
 ### BN462
 
-A Barreto-Naehrig curve at the 128-bit security level.
+A Barreto-Naehrig curve with about 134 bits of security.
+
+It's a lot slower than BLS12-381, but gives you more margin against future attacks.
+
+The draft doesn't define a point encoding for BN462, so this library made one up: three flags from BLS12-381 packed into a leading byte, then the big-endian coordinates. Appendix E.4 of the draft describes this format. It doesn't interoperate with the SEC1 encoding used by MIRACL and pfcurve-js.
 
 ## Usage
 
@@ -62,9 +70,9 @@ const g2 = bls.G2.basePoint;
 // Compute a pairing
 const gt = bls.pairing.pair(g1, g2);
 
-// Scalar multiplication
-const s: bls.scalar.CompressedScalar = ...; // 32-byte little-endian scalar
-const p = g1.mul(s, .little) catch unreachable;
+// Scalar multiplication, in constant time
+const s: bls.scalar.CompressedScalar = ...; // 32-byte big-endian scalar
+const p = g1.mul(s, .big);
 
 // Random points (requires std.Io)
 const random_g1 = bls.G1.random(io);
@@ -73,4 +81,7 @@ const random_g2 = bls.G2.random(io);
 // Serialization
 const compressed = g1.toCompressed();
 const restored = try bls.G1.fromCompressed(compressed);
+
+// Decoding a point in either form
+const decoded = try bls.G1.fromBytes(received_bytes);
 ```

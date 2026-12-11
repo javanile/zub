@@ -8,9 +8,9 @@ repository: https://github.com/karlseguin/zul
 keywords:
   - uuidv4
   - uuidv7
-date: 2026-10-31
-updated_at: 2026-10-31T07:05:21+00:00
-last_sync: 2026-10-31T07:05:21Z
+date: 2026-11-28
+updated_at: 2026-11-28T23:32:54+00:00
+last_sync: 2026-11-28T23:32:54Z
 package_kind: library
 has_library: true
 has_binary: false

@@ -17,9 +17,9 @@ keywords:
   - zig-api-package
   - zig-http
   - zig-restful
-date: 2026-07-03
-updated_at: 2026-07-03T16:06:11+00:00
-last_sync: 2026-07-03T16:06:11Z
+date: 2026-11-28
+updated_at: 2026-11-28T02:20:00+00:00
+last_sync: 2026-11-28T02:20:00Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -62,7 +62,9 @@ permalink: /packages/muhammad-fiaz/api.zig/
 
 ---
 
-> Note: This Project is in active development. Currently, Breaking changes may occur in every commit. Use at your own risk.
+> [!WARNING]
+> This project has been discontinued and replaced by [httpx.zig](https://github.com/muhammad-fiaz/httpx.zig).
+> Please use **httpx.zig** for new projects.
 
 ## ✨ Features
 

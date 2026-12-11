@@ -12,9 +12,9 @@ keywords:
   - uhf
   - universal
   - universal-hashing
-date: 2026-09-25
-updated_at: 2026-09-25T10:29:18+00:00
-last_sync: 2026-09-25T10:29:18Z
+date: 2026-11-10
+updated_at: 2026-11-10T05:00:43+00:00
+last_sync: 2026-11-10T05:00:43Z
 package_kind: hybrid
 has_library: true
 has_binary: true

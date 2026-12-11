@@ -9,9 +9,9 @@ keywords:
   - jev
   - jev-ai
   - laya
-date: 2026-09-28
-updated_at: 2026-09-28T16:53:14+00:00
-last_sync: 2026-09-28T16:53:14Z
+date: 2026-11-02
+updated_at: 2026-11-02T14:47:02+00:00
+last_sync: 2026-11-02T14:47:02Z
 package_kind: hybrid
 has_library: true
 has_binary: true

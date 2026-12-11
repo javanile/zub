@@ -14,9 +14,9 @@ keywords:
   - zix-framework
   - zix-library
   - zix-web
-date: 2026-10-31
-updated_at: 2026-10-31T14:22:03+00:00
-last_sync: 2026-10-31T14:22:03Z
+date: 2026-11-29
+updated_at: 2026-11-29T22:15:01+00:00
+last_sync: 2026-11-29T22:15:01Z
 package_kind: hybrid
 has_library: true
 has_binary: true
