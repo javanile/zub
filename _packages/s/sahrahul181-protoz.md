@@ -10,10 +10,10 @@ keywords:
   - protobuf
   - protobuf3
   - protobuffer
-date: 2026-11-26
+date: 2026-11-27
 category: data-formats
-updated_at: 2026-11-26T11:21:24+00:00
-last_sync: 2026-11-26T11:21:24Z
+updated_at: 2026-11-27T18:42:21+00:00
+last_sync: 2026-11-27T18:42:21Z
 package_kind: hybrid
 has_library: true
 has_binary: true

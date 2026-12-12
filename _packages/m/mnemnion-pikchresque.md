@@ -9,9 +9,9 @@ keywords:
   - diagrams
   - pic
   - pikchr
-date: 2026-07-28
-updated_at: 2026-07-28T21:11:47+00:00
-last_sync: 2026-07-28T21:11:47Z
+date: 2026-10-06
+updated_at: 2026-10-06T19:13:49+00:00
+last_sync: 2026-10-06T19:13:49Z
 package_kind: hybrid
 has_library: true
 has_binary: true

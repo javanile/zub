@@ -11,9 +11,9 @@ keywords:
   - awesome-list
   - bun
   - mach
-date: 2026-12-03
-updated_at: 2026-12-03T03:05:38+00:00
-last_sync: 2026-12-03T03:05:38Z
+date: 2026-12-11
+updated_at: 2026-12-11T21:53:02+00:00
+last_sync: 2026-12-11T21:53:02Z
 package_kind: library
 has_library: false
 has_binary: false
@@ -95,6 +95,7 @@ permalink: /packages/zigcc/awesome-zig/
 - [Interoperability](#interoperability)
   - [FFI Bindings](#ffi-bindings)
   - [Build with Zig](#build-with-zig)
+  - [Zig Progress Protocol](#zig-progress-protocol)
 
 <!-- tocstop -->
 
@@ -151,7 +152,7 @@ permalink: /packages/zigcc/awesome-zig/
 - [kristoff-it/zig-doctest](https://github.com/kristoff-it/zig-doctest) - A tool for testing snippets of code, useful for websites and books that talk about Zig.
 - [ryo-zen/zig-docs-mcp](https://github.com/ryo-zen/zig-docs-mcp) - MCP server providing access to Zig language docs, stdlib references, and working code examples.
 - [sb2bg/marionette](https://github.com/sb2bg/marionette) - Deterministic simulation testing for Zig with a `std.Io` implementation, letting you inject faults and replay failures from seeds.
-- [newmathphys/kern](https://github.com/newmathphys/kern) - Zero-trust verification gateway: a claim is admitted only with machine evidence, so every Z3 proof DAG is re-checked inside KERN's own Zig kernel and each counterexample is replayed against the real function in Python (for C/Zig/Rust the counterexample comes from the SMT model with machine-type bounds). Contract annotations (`@kern:requires`/`@kern:ensures`) are checked in Python, Zig, C and Rust, and the toolchain ships 125 Lean 4 theorems with 0 `sorry`. AI-assisted.
+- [newmathphys/kern](https://github.com/newmathphys/kern) - Zero-trust verification gateway: a claim is admitted only with machine evidence, so every Z3 proof DAG is re-checked inside KERN's own Zig kernel and each counterexample is replayed against the real function in Python (for C/Zig/Rust the counterexample comes from the SMT model with machine-type bounds). Contract annotations (`@kern:requires`/`@kern:ensures`) are checked in Python, Zig, C and Rust, and the toolchain ships 147 Lean 4 theorems with 0 `sorry`. AI-assisted.
 - [okcontract/zean](https://github.com/okcontract/zean) - Translates supported Zig functions, captured from the compiler's AIR, into executable Lean 4 models so their memory contracts and behavior can be proved in Lean. AI-assisted.
 
 ### Package and Version Manager
@@ -213,6 +214,10 @@ permalink: /packages/zigcc/awesome-zig/
 - [hgrsd/duplik](https://codeberg.org/hgrsd/duplik) - Zig-based CLI to detect duplicate files. No-AI.
 - [ensky0/tildaz](https://github.com/ensky0/tildaz) - Native Quake-style drop-down terminal for Linux, macOS, and Windows, written in Zig on libghostty-vt. AI-assisted.
 - [aikoschurmann/zog](https://github.com/aikoschurmann/zog) - Fast JSONL search engine with a SQL-like query language for filtering, field extraction and aggregation. A SIMD prefilter skips lines that cannot match and a validating parser decides the rest exactly. AI-assisted.
+- [BRATAN-CORP/clap](https://github.com/BRATAN-CORP/clap) - Command-line frontend for C/C++ that provisions a pinned, checksum-verified Zig toolchain and supports CMake and Ninja. AI-assisted.
+- [im-ng/zf](https://github.com/im-ng/zf) - Neofetch-inspired system info CLI application featuring a modular design for easy tool integration. AI-assisted.
+- [im-ng/cronz](https://github.com/im-ng/cronz) - Crontab notation scheduler to repeat one or more Zig functions with pre-allocation. It supports second's level configuration. AI-assisted.
+- [im-ng/failsafe.zig](https://github.com/im-ng/failsafe.zig) - Resilience patterns for Zig function executions to make them failsafe as possible, configure directly or through json. AI-assisted.
 
 ### Linker
 
@@ -515,6 +520,9 @@ permalink: /packages/zigcc/awesome-zig/
 - [zig-nostr/deed](https://github.com/zig-nostr/deed) - Fastest and smallest nostr command line, built for AI agents and humans. AI-assisted.
 - [guanchzhou/zig-telegram](https://github.com/guanchzhou/zig-telegram) - Telegram Bot API 10.3 client, pure-Zig MTProto 2.0 core, and TDLib bridge for Zig 0.17. AI-assisted.
 - [ANODs/blackwall](https://github.com/ANODs/blackwall) - VPN client for macOS, Windows, Linux and Android with its own TCP/IP stack, TLS 1.3, REALITY, VLESS, Trojan, VMess and Shadowsocks, and a route per application. AI-generated.
+- [ip2location/ip2location-zig](https://github.com/ip2location/ip2location-zig) - Reader for IP2Location BIN databases, with IPv4 and IPv6 country, region, city, ISP and ASN lookups. AI-assisted.
+- [ip2location/ip2proxy-zig](https://github.com/ip2location/ip2proxy-zig) - Reader for IP2Proxy BIN databases that identifies VPN, proxy, Tor and data center addresses. AI-assisted.
+- [ip2location/ip2location-io-zig](https://github.com/ip2location/ip2location-io-zig) - Client for the IP2Location.io IP geolocation API, supporting keyless and API key access. AI-assisted.
 
 ### Browser
 
@@ -540,7 +548,7 @@ permalink: /packages/zigcc/awesome-zig/
 - [floscodes/zerve](https://github.com/floscodes/zerve) - A simple framework for writing web services in Zig.
 - [deatil/zig-paseto](https://github.com/deatil/zig-paseto) - A PASETO (Platform-Agnostic SEcurity TOkens) library for Zig.
 - [ziex-dev/ziex](https://github.com/ziex-dev/ziex) - A full-stack web framework for Zig. [ziex.dev](https://ziex.dev).
-- [im-ng/zero](https://github.com/im-ng/zero) - Simple and opinionated web framework written in Zig and aims to make microservices development in Zig easier.
+- [im-ng/zero](https://github.com/im-ng/zero) - A Zig framework for building web applications and microservices as a single binary without garbage collection, with 30+ integrations included [zerofmk.in](https://zerofmk.in). AI-assisted.
 - [GuneshRaj/zigar](https://github.com/GuneshRaj/zigar) - Zigar is a web application framework for Zig that supports ASP / JSP-like template syntax with ASP-style tags.
 - [llllOllOOll/spider](https://github.com/llllOllOOll/spider) - A web framework for Zig with a focus on ergonomics and performance.
 - [brmassa/liquidz](https://gitlab.com/brmassa/liquidz) - A [Liquid template language](https://shopify.github.io/liquid/) implementation in Zig.
@@ -662,6 +670,7 @@ permalink: /packages/zigcc/awesome-zig/
 - [h0rv/openai.zig](https://github.com/h0rv/openai.zig) - Generated SDK for the OpenAI API. AI-assisted.
 - [h0rv/anthropic.zig](https://github.com/h0rv/anthropic.zig) - Generated SDK for the Anthropic API. AI-assisted.
 - [h0rv/openresponses.zig](https://github.com/h0rv/openresponses.zig) - Generated SDK for the Open Responses API specification. AI-assisted.
+- [efesozen/codebale](https://github.com/efesozen/codebale) - Pack a codebase into one prompt-ready file for LLMs, following nested `.gitignore` rules, redacting well-known API key formats and fitting a calibrated token budget. Single binary, no dependencies. AI-generated.
 
 ### Machine Learning
 
@@ -805,6 +814,7 @@ permalink: /packages/zigcc/awesome-zig/
 - [orhun/linuxwave](https://github.com/orhun/linuxwave) - Generate music from the entropy of Linux 🐧🎵. [orhun.dev/linuxwave/](https://orhun.dev/linuxwave/).
 - [hexops/mach-sysaudio](https://github.com/hexops/mach-sysaudio) - Cross-platform low-level audio IO in Zig.
 - [Hejsil/zig-midi](https://github.com/Hejsil/zig-midi) - Zig-midi.
+- [7czl/zvgm](https://codeberg.org/7czl/zvgm) - Sega Mega Drive/Genesis sound-chip emulator and VGM player written in Zig, with a browser player and reusable library. AI-assisted.
 
 ### Image and Video Processing
 
@@ -881,3 +891,9 @@ Existing C/C++ projects that have replaced their original build systems with Zig
 - [benchmark](https://github.com/kassane/benchmark) - A microbenchmark support library. First posted on [Ziggit](https://ziggit.dev/t/is-there-a-list-of-projects-that-has-been-zigged/1785).
 - [boring_tls](https://github.com/Thomvanoorschot/boring_tls) - Google's BoringTLS client and server. Adds TLS to any (including non standard library) TCP/HTTP traffic.
 - [libui-ng](https://github.com/happystraw/libui-ng) - Library libui-ng (a portable GUI library for C) with the build system replaced by Zig.
+
+### Zig Progress Protocol
+
+The [Zig Progress Protocol](https://andrewkelley.me/post/zig-new-cli-progress-bar-explained.html#the-zig-progress-protocol-specification) lets a worker send progress updates to a supervisor through a pipe. Updates describe tasks and subtasks with completed and total item counts. The protocol has potential for wide adoption across languages and ecosystems, but remains little used outside Zig tooling. Use it in your projects to help make it a de facto standard for command-line progress reporting.
+
+- [zpg](https://github.com/asciimoth/zpg) - CLI supervisor that runs commands and displays their progress tree in the terminal. AI-assisted.

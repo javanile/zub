@@ -1,6 +1,6 @@
 ---
 title: jsift
-description: "A fast JSONL search engine in Zig. Filter, select and aggregate line-delimited JSON with a small SQL-like query language. A SIMD byte-level prefilter skips lines that can't match and a validating JSON parser decides the rest exactly: 20–60x faster than jq, up to 10 GB/s with --fast."
+description: "Search gigabytes of JSONL at grep speed, with jq's exact answers. A SIMD query engine for line-delimited JSON: filter, SELECT, count/sum/avg and GROUP BY in a small SQL-like language, from the command line or Python. Over 10 GB/s, 85–200x faster than jaq."
 license: MIT
 author: aikoschurmann
 author_github: aikoschurmann
@@ -12,13 +12,14 @@ keywords:
   - jq
   - json
   - jsonl
+  - python
   - ripgrep
   - simd
   - systems-programming
-date: 2026-11-25
+date: 2026-12-07
 category: tooling
-updated_at: 2026-11-25T17:37:54+00:00
-last_sync: 2026-11-25T17:37:54Z
+updated_at: 2026-12-07T18:14:59+00:00
+last_sync: 2026-12-07T18:14:59Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -64,14 +65,14 @@ A SIMD query engine for line-delimited JSON, for the command line and Python.</p
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/benchmark-dark.svg">
-  <img src="assets/benchmark-light.svg" alt="Counting level eq error in 968 MB of JSONL: jq 17.4 s, jaq 8.6 s, jsift 0.26 s, jsift --fast 0.10 s" width="100%">
+  <img src="assets/benchmark-light.svg" alt="Counting level eq error in 968 MB of JSONL: jq 17.4 s, jaq 8.6 s, jsift 0.08 s, jsift --fast 0.07 s" width="100%">
 </picture>
 
 ## Why jsift
 
-- **Fast.** A SIMD search over the raw bytes rules out every line that provably can't match, so most of the file is never parsed. 20–60x faster than `jq`/`jaq`, and up to 10 GB/s with `--fast`.
+- **Fast.** A SIMD search over the raw bytes rules out every line that provably can't match, so most of the file is never parsed, and large inputs are scanned on all cores. Over 10 GB/s from a file, and 85–200x faster than `jaq` (20–65x on a single core).
 - **Exact.** Lines that might match go through a validating JSON parser that decides exactly. Nested paths, escapes and numbers like `9e1` work as in `jq`.
-- **A query language you already know.** Filter with `eq`, `gt`, `has`, `in`, `AND`/`OR`/`NOT`, pull out fields with `SELECT`, and compute `count`/`sum`/`avg`/`min`/`max`.
+- **A query language you already know.** Filter with `eq`, `gt`, `has`, `in`, `AND`/`OR`/`NOT` and parentheses, pull out fields with `SELECT`, and compute `count`/`sum`/`avg`/`min`/`max`, optionally `GROUP BY` a field.
 - **Python, too.** `pip install jsift` runs the same engine in-process, with the GIL released.
 - **Streams.** Works on `tail -f`, prints matches as they arrive, and exits like `grep`.
 - **No dependencies.** One static binary, or one wheel per platform.
@@ -120,8 +121,8 @@ The Linux binary targets baseline x86_64 so that it runs on any 64-bit CPU. That
 # Filter: print matching lines
 jsift --file app.jsonl level eq error AND status gte 500
 
-# Extract fields and aggregate
-jsift --file app.jsonl SELECT service,count:bytes,avg:latency_ms WHERE status eq 200
+# Extract fields and aggregate, per service
+jsift --file app.jsonl SELECT service,count:bytes,avg:latency_ms WHERE status eq 200 GROUP BY service
 
 # Follow a live log
 tail -f app.jsonl | jsift level eq error
@@ -141,37 +142,52 @@ See [Usage](#usage) for the full query language and [Python](#python) for the AP
 
 ## Benchmarks
 
-All numbers are the best of 3 runs (5 for exact jsift, 1 for jq/jaq), with the file in the OS page cache, on an Apple M2 Pro (16 GB). Versions: jsift 1.0.0 (`ReleaseFast`), ripgrep 15.1.0, jaq 2.3.0, jq 1.7.1. Every tool returned the same matches. The `--fast` and ripgrep numbers were measured with jsift 1.0.0, which only had the byte-level layer. The commands are listed under [Reproducing the benchmarks](#reproducing-the-benchmarks).
+All numbers are the best of 5 runs (1 for jq/jaq), with the file in the OS page cache, on an Apple M2 Pro (6 performance and 4 efficiency cores, 16 GB). jsift is 3.1.0, built with `ReleaseFast`, on its default 8 threads unless marked `-j 1`. The ripgrep 15.1.0, jaq 2.3.0 and jq 1.7.1 numbers are from an earlier run on the same machine; they don't depend on jsift. Every tool returned the same matches. The commands are listed under [Reproducing the benchmarks](#reproducing-the-benchmarks).
 
 ### Synthetic logs: 968 MB, 4 million lines
 
 Each line is a flat-ish log record of about 240 bytes with a nested `user` object and an array (see the generator below).
 
-| Query | jsift (exact) | jsift `--fast` (file) | jsift `--fast` (pipe) | ripgrep | jaq |
-|-------|-----------:|-----------:|-----------:|--------:|----:|
-| Key match: `level eq error` | 0.26 s · 3.7 GB/s | **0.10 s** · 10.0 GB/s | 0.27 s · 3.6 GB/s | 0.14 s · 6.9 GB/s | 8.6 s · 0.11 GB/s |
-| Numeric: `status gte 500` | 0.42 s · 2.3 GB/s | **0.15 s** · 6.3 GB/s | 0.27 s · 3.6 GB/s | 0.18 s · 5.5 GB/s | 8.8 s · 0.11 GB/s |
-| Substring: `msg has beef` | 0.40 s · 2.4 GB/s | **0.30 s** · 3.2 GB/s | 0.37 s · 2.6 GB/s | 0.58 s · 1.7 GB/s | 8.2 s · 0.12 GB/s |
-| AND/OR: `level eq error AND status eq 500 OR service eq auth AND status eq 404` | 0.32 s · 3.0 GB/s | **0.21 s** · 4.6 GB/s | 0.28 s · 3.5 GB/s | 1.48 s · 0.65 GB/s | 10.2 s · 0.09 GB/s |
-| TSV extraction: `SELECT service,status,bytes WHERE level eq warn` | 0.29 s · 3.4 GB/s | **0.13 s** · 7.3 GB/s | 0.26 s · 3.7 GB/s | — | 18.0 s · 0.05 GB/s |
-| JSON output: `--format json SELECT ts,user,latency_ms WHERE status eq 503` | 0.39 s · 2.5 GB/s | **0.23 s** · 4.2 GB/s | 0.31 s · 3.2 GB/s | — | 8.7 s · 0.11 GB/s |
-| Aggregates: `SELECT count:bytes,sum:bytes,avg:latency_ms WHERE status eq 200` | 0.58 s · 1.7 GB/s | **0.26 s** · 3.7 GB/s | 0.33 s · 3.0 GB/s | — | 11.1 s · 0.09 GB/s |
-| No match (full scan): `nosuchkey exists` | 0.12 s · 8.3 GB/s | **0.10 s** · 10.2 GB/s | 0.25 s · 3.8 GB/s | 0.11 s · 8.6 GB/s | — |
+| Query | jsift | jsift `-j 1` | jsift `--fast` | jsift (pipe) | ripgrep | jaq |
+|-------|------:|------:|------:|------:|--------:|----:|
+| Key match: `level eq error` | 0.08 s · 11.7 GB/s | 0.25 s · 4.0 GB/s | **0.07 s** · 13.1 GB/s | 0.30 s · 3.2 GB/s | 0.14 s · 6.9 GB/s | 8.6 s · 0.11 GB/s |
+| Numeric: `status gte 500` | 0.09 s · 10.9 GB/s | 0.40 s · 2.4 GB/s | **0.08 s** · 11.8 GB/s | 0.35 s · 2.8 GB/s | 0.18 s · 5.5 GB/s | 8.8 s · 0.11 GB/s |
+| Substring: `msg has beef` | 0.09 s · 11.0 GB/s | 0.39 s · 2.5 GB/s | **0.09 s** · 11.4 GB/s | 0.34 s · 2.9 GB/s | 0.58 s · 1.7 GB/s | 8.2 s · 0.12 GB/s |
+| AND/OR: `level eq error AND status eq 500 OR service eq auth AND status eq 404` | 0.09 s · 11.1 GB/s | 0.31 s · 3.2 GB/s | **0.08 s** · 11.7 GB/s | 0.32 s · 3.0 GB/s | 1.48 s · 0.65 GB/s | 10.2 s · 0.09 GB/s |
+| TSV extraction: `SELECT service,status,bytes WHERE level eq warn` | 0.09 s · 10.9 GB/s | 0.27 s · 3.5 GB/s | **0.08 s** · 11.8 GB/s | 0.32 s · 3.0 GB/s | — | 18.0 s · 0.05 GB/s |
+| JSON output: `--format json SELECT ts,user,latency_ms WHERE status eq 503` | 0.09 s · 11.0 GB/s | 0.38 s · 2.6 GB/s | **0.09 s** · 11.1 GB/s | 0.35 s · 2.8 GB/s | — | 8.7 s · 0.11 GB/s |
+| Aggregates: `SELECT count:bytes,sum:bytes,avg:latency_ms WHERE status eq 200` | 0.13 s · 7.4 GB/s | 0.60 s · 1.6 GB/s | **0.09 s** · 10.8 GB/s | 0.37 s · 2.6 GB/s | — | 11.1 s · 0.09 GB/s |
+| No match (full scan): `nosuchkey exists` | 0.08 s · 12.6 GB/s | 0.11 s · 8.9 GB/s | **0.08 s** · 12.9 GB/s | 0.27 s · 3.6 GB/s | 0.11 s · 8.6 GB/s | — |
 
 jq 1.7.1 took 17.4 s (0.06 GB/s) on the key match, about twice as long as jaq, so it was only run once.
 
 How to read this:
-- **Exact mode pays for the lines it parses.** Lines that can't match cost the same as in `--fast` (`nosuchkey exists`). Every line that might match is validated and evaluated by the parser, at roughly 1.3 GB/s. So the more lines match, the bigger the gap: `level eq error` matches a sixth of the lines, `status eq 200` over a third. A query that can't be ruled out from the bytes, such as `NOT level eq info`, parses every line (0.77 s here, vs 0.18 s with `--fast`).
-- **Pipe numbers are capped by the pipe.** Just `cat logs.jsonl | wc -c` takes 0.22 s (4.4 GB/s) here, and jsift's pipe times sit right at that ceiling. When you can, pass `--file`.
+- **Exact mode pays for the lines it parses.** Lines that can't match cost the same as in `--fast` (`nosuchkey exists`). Every line that might match is validated and evaluated by the parser, at roughly 1.3 GB/s per thread. So on one thread, the more lines match, the bigger the gap: `level eq error` matches a sixth of the lines, `status eq 200` over a third. With 8 threads most queries reach the same ceiling as `--fast`, about 12 GB/s: the speed at which a single reader thread copies the file out of the page cache.
+- **Pipe numbers are capped by the pipe.** Just `cat logs.jsonl | wc -c` takes 0.22 s (4.5 GB/s) here, and jsift's pipe times sit close to that ceiling. `--fast` through a pipe takes 0.27–0.33 s for every query above. When you can, pass the file.
 - **ripgrep compares raw text**, so its patterns are approximations. The AND/OR regex (`"level":"error".*"status":500|…`) only works because the keys always appear in the same order, and ripgrep can't parse numbers (`status gte 500` became `"status":5[0-9][0-9]`). jsift's queries understand JSON values and don't depend on key order.
 - ripgrep can't extract fields or aggregate, hence the dashes.
+
+### Threads
+
+Large inputs are scanned on several threads (see [Parallel scan](#5-parallel-scan)). The same queries on jsift 3.0.0, which scanned on one thread, and 3.1.0; best of 3, on the 968 MB file. The output is byte-for-byte the same in every column.
+
+| Query | 3.0.0 | 3.1.0, `-j 1` | 3.1.0 | 3.0.0, pipe | 3.1.0, pipe |
+|-------|------:|------:|------:|------:|------:|
+| `-c level eq error` | 0.24 s | 0.24 s | **0.09 s** (2.7x) | 0.30 s | 0.30 s |
+| `-c NOT level eq info` (parses every line) | 0.75 s | 0.74 s | **0.15 s** (5.1x) | 0.81 s | **0.37 s** (2.2x) |
+| `-c status gte 500` | 0.40 s | 0.40 s | **0.09 s** (4.5x) | 0.48 s | **0.34 s** (1.4x) |
+| `SELECT count:bytes,sum:bytes,avg:latency_ms WHERE status eq 200` | 0.60 s | 0.59 s | **0.13 s** (4.6x) | 0.66 s | **0.36 s** (1.8x) |
+| `SELECT service,count:bytes,avg:latency_ms GROUP BY service` | 1.02 s | 1.03 s | **0.19 s** (5.4x) | 1.07 s | **0.37 s** (2.9x) |
+| `level eq error > out.txt` (writes 162 MB) | 0.28 s | 0.28 s | **0.13 s** (2.1x) | 0.37 s | **0.32 s** (1.2x) |
+
+Parse-bound queries scale linearly up to the 6 performance cores: `NOT level eq info` takes 0.74 s on 1 thread, 0.39 s on 2, 0.20 s on 4, 0.15 s on 6 and 0.14 s on 8. Cheap queries stop at the reader's copy speed sooner. Through a pipe, queries that one thread keeps up with gain nothing and stay on one thread. For the very cheapest, the median over 15 runs was 1–3% slower than 3.0.0: 0.272 s vs 0.269 s for `--fast -c level eq error`, and 0.286 s vs 0.277 s for `-c nosuchkey exists`. That is within a pipe's run-to-run noise, but it showed up consistently.
 
 <details>
 <summary><b>Real-world data: GitHub Archive, 3.1 GB</b></summary>
 
 <br>
 
-These were measured with jsift 1.0.0, so they correspond to `--fast`. In exact mode, keys inside nested objects need their path: `login eq torvalds` becomes `actor.login eq torvalds`.
+These were measured with jsift 1.0.0, on one thread, so they correspond to `--fast -j 1`. In exact mode, keys inside nested objects need their path: `login eq torvalds` becomes `actor.login eq torvalds`.
 
 Three hours of [GH Archive](https://www.gharchive.org/) events: 791,615 deeply nested lines, median 945 bytes. For reference, `rg -cF '"type":"MemberEvent"'` takes 0.33 s on this file.
 
@@ -198,23 +214,34 @@ Most queries run at about 10 GB/s, on par with ripgrep's plain fixed-string coun
 ## Usage
 
 ```text
-jsift [options] [SELECT <fields> [WHERE]] <condition> [AND|OR <condition> ...]
+jsift [options] [SELECT <fields> [WHERE]] <condition> [AND|OR <condition> ...] [GROUP BY <keys>] [<file>...]
 ```
 
-jsift reads the file given with `--file`, or standard input when it is omitted.
+jsift reads the files named after the query or with `--file`, in order, as one input: `--limit`, `--count` and aggregates span all of them. Without files it reads standard input.
+
+```bash
+jsift level eq error app.jsonl
+jsift -c level eq error logs/*.jsonl
+jsift SELECT service,count:id GROUP BY service jan.jsonl feb.jsonl
+```
+
+Files are the terms left over once the query is complete, so `SELECT` fields and `GROUP BY` keys must be joined by commas (`SELECT name,age` or `SELECT name, age`): in `SELECT name age file.jsonl`, `age` would be a file. A missing file is reported by name, with exit code 2, after the files before it were searched.
 
 ### Options
 
 | Option | Meaning |
 |--------|---------|
-| `--file <path>` | JSONL file to read (default: stdin) |
+| `--file <path>` | JSONL file to read; repeatable. Files can also follow the query (default: stdin) |
 | `--format tsv\|csv\|json` | Output format for `SELECT` (default: `tsv`) |
 | `--count`, `-c` | Print only the number of matching lines |
 | `--header` | Print a header row of field names (TSV/CSV) |
 | `--limit <n>` | Stop after `n` matches |
+| `--threads <n>`, `-j <n>` | Scan on `n` threads (default: one per CPU, up to 8). `-j 1` scans on one thread, and so do files of 2 MB or less. The output is the same either way |
+| `--invert`, `-v` | Select the lines that don't match, like `grep -v`: the same as `NOT ( … )` around the whole condition. Lines that aren't valid JSON are still skipped |
+| `--line-number`, `-n` | Prefix each match with its line number in its file (`12:{...}`). With `SELECT` it is a first column named `line`, or a `"line"` member in JSON. Ignored by `--count` and aggregates |
 | `--fast` | Match on the raw bytes only, without the exact parse: faster, but approximate (see [Limitations](#limitations--trade-offs)) |
 | `--help`, `-h` | Show help |
-| `--version`, `-v` | Show the version |
+| `--version`, `-V` | Show the version |
 | `--` | Treat all following arguments as query terms (for keys starting with `--`) |
 
 ### Conditions
@@ -226,7 +253,7 @@ A condition is `<key> <op> <value>`, or `<key> exists`.
 | `eq` / `neq` | equals / doesn't equal the value (numbers compare by value: `eq 90` matches `90.0` and `9e1`) |
 | `gt`, `gte`, `lt`, `lte` | compares numerically (the value must be a number) |
 | `has` | contains the value as a substring (strings, and the text of numbers and literals; never objects or arrays) |
-| `in` | equals one of a comma-separated list: `level in error,warn` |
+| `in` | equals one of a comma-separated list: `level in error,warn` (write `\,` for a comma inside a value, `\\` for a backslash) |
 | `exists` | the key is present, whatever its value |
 
 Keys name members of the top-level object. Use dots to reach into nested objects, and `\.` for a dot that is part of a key:
@@ -237,16 +264,22 @@ echo '{"id": 5, "user": {"id": 10}, "a.b": 1}' | jsift id eq 10         # doesn'
 echo '{"id": 5, "user": {"id": 10}, "a.b": 1}' | jsift 'a\.b' exists     # matches
 ```
 
+Keys may share a name with a keyword: `SELECT` and `NOT` count as keywords only when the next token isn't an operator, so `jsift select eq 1` and `jsift not exists` test the keys `select` and `not`. A `SELECT` field named `where` needs a trailing comma (`SELECT where,`), since a lone `WHERE` ends the field list.
+
 When a key appears twice in the same object, the last one counts, as in `jq`. Lines that aren't valid JSON never match, not even `NOT` conditions.
 
-Prefix a condition with `NOT` to negate it. `AND` binds tighter than `OR`, and there are no parentheses:
+Prefix a condition with `NOT` to negate it. `AND` binds tighter than `OR`, and parentheses group:
 
 ```bash
 # A AND B OR C AND D  ==  (A AND B) OR (C AND D)
 jsift --file demo.jsonl age eq 30 AND balance lt 0 OR tier eq 1 AND active eq true
+
+# Parentheses can stand alone or touch a key or value. Quote a standalone one for the shell.
+jsift --file demo.jsonl '(tier' eq 1 OR tier eq '5)' AND active eq b:true
+jsift --file demo.jsonl NOT '(' age eq 30 OR tier eq 5 ')'
 ```
 
-To get `(A OR B) AND C`, chain two runs: `jsift A OR B | jsift C`.
+A `)` at the end of a value is only split off while a parenthesis is open, so `name eq (none)` still compares with `(none)`. `NOT` also applies to a parenthesised group. jsift multiplies the parentheses out into OR'ed groups of AND'ed conditions, and refuses a query that would expand to more than 1024 groups.
 
 **`neq` vs `NOT … eq`:** every operator, `neq` included, requires the key to be present. `NOT` simply inverts the result, so `NOT a eq 1` also matches lines that have no `a` at all:
 
@@ -383,21 +416,45 @@ jsift --file demo.jsonl SELECT count:name WHERE tier gte 2
 # 4
 
 jsift --file demo.jsonl SELECT min:age,max:balance WHERE active eq true
-# 25.0000 5000.0000
+# 25      5000
 
 jsift --file demo.jsonl SELECT count:name,sum:balance,avg:age,min:age,max:tier WHERE active eq true
-# 4       5200.4900       36.2500 25.0000 5.0000
+# 4       5200.49 36.25   25      5
 
 jsift --file demo.jsonl --format json SELECT count:name,sum:balance WHERE tier gte 2
-# {"count:name": 4, "sum:balance": 5049.7400}
+# {"count:name": 4, "sum:balance": 5049.74}
 
 cat demo.jsonl | jsift SELECT sum:balance
-# 5150.2400
+# 5150.24
 ```
 
 - All aggregates are computed in one pass, each field independently.
+- Results print in their shortest form. Sums, minimums and maximums of integers are exact, at any size. Other results are rounded to 15 significant digits, so `0.1 + 0.2` sums to `0.3`.
 - Numbers stored as strings (`"99.99"`) are included. Values that aren't JSON numbers (`"abc"`, `"nan"`, `"inf"`) are skipped.
 - If `SELECT` contains **any** aggregate, jsift prints one summary row at the end. Plain fields in that row come out empty (TSV/CSV) or `null` (JSON): `SELECT name,count:name` prints an empty column, then `4`.
+
+### Grouping (GROUP BY)
+
+`GROUP BY` goes at the end of the query and prints one aggregate row per distinct value of its keys:
+
+```bash
+jsift --file logs.jsonl SELECT service,count:bytes,avg:latency_ms WHERE level eq error GROUP BY service
+# shipping  66643   451.002028870249
+# auth      66903   450.276507645397
+# ...
+
+jsift --file demo.jsonl --format json SELECT active,count:name GROUP BY active
+# {"active": true, "count:name": 3}
+# {"active": false, "count:name": 1}
+# {"active": "true", "count:name": 1}      (Eve's string "true" is a group of its own)
+
+jsift --file app.jsonl SELECT service,level,count:id GROUP BY service,level
+```
+
+- Every plain field in `SELECT` must be one of the group keys, since anything else has no single value per group. Group keys don't have to be selected.
+- Groups are printed in the order they're first seen. Pipe through `sort` to order them.
+- Values group exactly: strings are compared after decoding their escapes, and a string never groups with a number (`"1"` and `1` are separate groups). A missing key is a group of its own, printed empty (TSV/CSV) or `null` (JSON).
+- `SELECT level GROUP BY level`, without aggregates, lists the distinct values.
 
 ### Pipelines and scripting
 
@@ -407,6 +464,9 @@ tail -f app.jsonl | jsift level eq error
 
 # Stop at the first match, even on a stream that never ends
 tail -f app.jsonl | jsift --limit 1 level eq error
+
+# Line numbers, like grep -n (they restart in every file)
+jsift -n level eq error app.jsonl
 
 # Chain with other tools
 jsift --file demo.jsonl SELECT name WHERE tier gte 3 | sort
@@ -428,7 +488,7 @@ if jsift --file logs.jsonl --count level eq error > /dev/null; then echo "errors
 
 ## Python
 
-The Python package bundles jsift as a native library and calls it directly. It doesn't start a subprocess or need a binary on your `PATH`. Queries use the same language as the CLI. The search runs with the GIL released, so other Python threads keep going, and several searches can run in parallel.
+The Python package bundles jsift as a native library and calls it directly. It doesn't start a subprocess or need a binary on your `PATH`. Queries use the same language as the CLI. The search runs with the GIL released, so other Python threads keep going, and several searches can run in parallel. Large inputs are scanned on several threads, as on the command line (`threads=1` for one).
 
 ```python
 import jsift
@@ -460,13 +520,13 @@ jsift.run("SELECT name,age", file="people.jsonl", format="csv", header=True).out
 
 | Function | Returns |
 |---|---|
-| `search(query, *, file=, data=, limit=, fast=)` | Matching lines (or SELECT rows) parsed as JSON: `list[dict]` |
+| `search(query, *, file=, data=, limit=, fast=, invert=, threads=)` | Matching lines (or SELECT rows) parsed as JSON: `list[dict]` |
 | `select(...)` | Same as `search`, with `SELECT` added to the front if missing |
 | `search_lines(...)` | Matching lines as `list[bytes]`, not parsed |
-| `count(query="", *, file=, data=, fast=)` | Number of matching lines: `int` |
-| `run(query, *, file=, data=, limit=, fast=, format=, count_only=, header=)` | `Result(output: bytes, matched: int)`: the CLI's exact output |
+| `count(query="", *, file=, data=, fast=, invert=, threads=)` | Number of matching lines: `int` |
+| `run(query, *, file=, data=, limit=, fast=, invert=, format=, count_only=, header=, threads=)` | `Result(output: bytes, matched: int)`: the CLI's exact output |
 
-A query is a string, split the way a shell splits a command line, or a list of tokens such as `["level", "eq", "error"]`. Pass exactly one of `file=` (a path) or `data=`. An invalid query, or a file that can't be read, raises `jsift.JsiftError`.
+A query is a string, split the way a shell splits a command line, or a list of tokens such as `["level", "eq", "error"]`. Pass exactly one of `file=` (a path) or `data=`. `threads=` is the number of threads to scan on (default: one per CPU, up to 8); the result is the same for any. An invalid query, or a file that can't be read, raises `jsift.JsiftError`.
 
 Wheels are available for macOS (arm64, x86_64) and Linux (x86_64 and aarch64; glibc and musl/Alpine). One wheel per platform covers every Python version from 3.9 up. On other platforms pip builds from source, which needs [Zig](https://ziglang.org/download/) 0.16.0.
 
@@ -482,7 +542,7 @@ Before scanning, the query is compiled into a plan. Key paths are split and gath
 
 ### 2. Anchored block search
 
-Input is processed in 8 MB blocks, not line by line. Every matching line must pass at least one non-negated condition of some `OR` group, so jsift picks one such **anchor** per group and searches the whole block for anchors. Line boundaries are only looked up once an anchor passes. A line without an anchor costs a few vector compares and is never split out.
+Input is processed in blocks (8 MB on one thread, 512 KB chunks on several), not line by line. Every matching line must pass at least one non-negated condition of some `OR` group, so jsift picks one such **anchor** per group and searches the whole block for anchors. Line boundaries are only looked up once an anchor passes. A line without an anchor costs a few vector compares and is never split out.
 
 For a string `eq`, the anchor is the quoted **value** rather than the key: `"GollumEvent"` is far rarer than `"type"`, which appears in nearly every event. A hit counts only when `"type":` directly precedes it.
 
@@ -498,9 +558,16 @@ Testing each key separately gets slower with every key you add. From four differ
 
 On the GH Archive file this takes a 12-key `OR` from 1.92 s to 0.52 s.
 
-### 5. Double-buffered I/O
+### 5. Parallel scan
 
-A reader thread fills the next buffer while the main thread scans the current one, so the disk and the CPU work in parallel. For pipes, blocks are handed over at 128 KB, or sooner when no more input is immediately available. That keeps the data in cache while it's scanned, and makes slow streams like `tail -f` print matches right away. Lines longer than a block grow the buffer.
+A reader thread cuts the input into chunks that end at a newline: 512 KB for files, and for pipes 128 KB or whatever has arrived when the pipe runs dry, so slow streams like `tail -f` print matches right away. The chunks go to a ring of two slots per thread. Worker threads, each with its own parser and scratch space, scan chunks into output buffers of their own, and the main thread writes the buffers out in input order, so the output is the same as on one thread. Lines longer than a chunk grow its buffer.
+
+- **The main thread scans too.** It takes the chunk at the head of the line itself when no worker has, and workers are only woken once two chunks wait past it. Input that one thread keeps up with, as from most pipes, then goes through a single handoff per chunk and the workers sleep. Read buffers are reused most recently freed first, so that data is still in the cache when it is scanned.
+- **Aggregates are merged in order.** Every chunk counts, sums and groups into its own state, and the main thread folds them in chunk by chunk. Counts and integer sums are exact. Float sums keep both chunks' compensation, so they agree with the single-threaded sum to far more digits than the 15 printed; only values that cancel almost exactly could change the last printed digit. Min and max keep the first of equal values, and groups keep their first-seen order and spelling.
+- **`--limit` and `-n`.** A worker doesn't know how many matches or lines came before its chunk. The reader counts each chunk's newlines (only with `-n`) and gives it its starting line. The chunk that reaches the limit is scanned again by the main thread, which knows the count, so the output stops at exactly the right match. Then the workers stop. A reader waiting on a pipe that never ends is left to finish on its own, so `tail -f app.jsonl | jsift --limit 1 …` still exits.
+- **Small inputs stay on one thread.** Files of 2 MB or less are scanned as with `-j 1`, and on a pipe, workers only start once chunks pile up, so `echo '{"a":1}' | jsift a exists` starts none. Read and write errors are reported as on one thread, after the output of everything before them.
+
+With `-j 1`, a reader thread fills one 8 MB buffer (128 KB for pipes) while the main thread scans the other, as before.
 
 ### 6. Ruling lines out without losing matches
 
@@ -524,7 +591,7 @@ On the synthetic logs this parses 1.7x as fast as the single-pass parser it repl
 
 ### 8. No per-line allocation
 
-Apart from the two I/O buffers, the compiled plan and a reusable buffer for decoded strings, the scan allocates nothing. Values are extracted in place, output goes through one buffered writer, and aggregates are plain counters.
+Apart from the I/O buffers (two per thread), the compiled plan, each thread's output buffer and a reusable buffer for decoded strings, the scan allocates nothing. Values are extracted in place, output goes through one buffered writer, and aggregates are plain counters.
 
 ---
 
@@ -532,7 +599,7 @@ Apart from the two I/O buffers, the compiled plan and a reusable buffer for deco
 
 ### 1. Exact mode parses every line that might match
 
-Lines the byte search rules out cost almost nothing, but the rest are parsed at roughly 1.3 GB/s. Queries that match many lines, and `NOT`-only queries, which can't be ruled out from bytes at all, run several times slower than with `--fast` (see the benchmarks).
+Lines the byte search rules out cost almost nothing, but the rest are parsed at roughly 1.3 GB/s per thread. On one thread, queries that match many lines, and `NOT`-only queries, which can't be ruled out from bytes at all, run several times slower than with `--fast`. Several threads close most of that gap on files (see the benchmarks).
 
 ### 2. `--fast` is approximate
 
@@ -601,7 +668,7 @@ rg -c '"level":"error"' logs.jsonl
 jaq -c 'select(.level=="error")' logs.jsonl | wc -l
 ```
 
-Match queries are timed with `-c` on both jsift and ripgrep, because ripgrep stops after the first match when its output is `/dev/null`. Extraction and aggregation queries write their full output to a file.
+Match queries are timed with `-c` on both jsift and ripgrep, because ripgrep stops after the first match when its output is `/dev/null`. Extraction and aggregation queries write their full output to a file. Add `-j 1` for the single-threaded numbers.
 
 </details>
 
@@ -616,7 +683,7 @@ Match queries are timed with `-c` on both jsift and ripgrep, because ripgrep sto
 - **CLI workflows:** chain with `sort`, `uniq`, `awk` and friends
 - **Live monitoring:** filter `tail -f` or `journalctl -f` output as it arrives
 
-**Not suitable for:** validating JSON, queries that depend on nesting, pretty-printed JSON, or formats other than JSONL.
+**Not suitable for:** validating JSON (invalid lines are skipped, not reported), indexing into arrays, pretty-printed JSON, or formats other than JSONL.
 
 ---
 

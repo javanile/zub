@@ -10,10 +10,10 @@ keywords:
   - test
   - testing-library
   - unit-test
-date: 2026-06-10
+date: 2026-09-08
 category: tooling
-updated_at: 2026-06-10T09:38:30+00:00
-last_sync: 2026-06-10T09:38:30Z
+updated_at: 2026-09-08T18:10:05+00:00
+last_sync: 2026-09-08T18:10:05Z
 package_kind: library
 has_library: true
 has_binary: false
@@ -44,7 +44,7 @@ Let me show you its features!
 The best way to use `ohsnap` is to install it using the [Zig Build System](https://ziglang.org/learn/build-system/).  From your project repo root, use `zig fetch` like this:
 
 ```sh
-zig fetch --save "https://github.com/mnemnion/ohsnap/archive/refs/tags/v0.5.1.tar.gz"
+zig fetch --save "https://github.com/mnemnion/ohsnap/archive/refs/tags/v0.5.3.tar.gz"
 ```
 
 Then add it to your test artifact like so:

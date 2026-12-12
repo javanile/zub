@@ -12,9 +12,9 @@ keywords:
   - polyglot
   - rust
   - zeromq
-date: 2026-12-01
-updated_at: 2026-12-01T09:21:19+00:00
-last_sync: 2026-12-01T09:21:19Z
+date: 2026-12-10
+updated_at: 2026-12-10T07:45:05+00:00
+last_sync: 2026-12-10T07:45:05Z
 package_kind: library
 has_library: false
 has_binary: false
@@ -245,7 +245,7 @@ Pure implementations speak ZMTP without the Rust engine:
 
 ## Platform and requirements
 
-- Rust 1.93 or newer (edition 2024).
+- Rust 1.92 or newer (edition 2024).
 - Linux (`x86_64`, `aarch64`, `i686-unknown-linux-gnu`, `armv7-unknown-linux-gnueabihf`)
 - macOS (ARM/Intel)
 - Windows

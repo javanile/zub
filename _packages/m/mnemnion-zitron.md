@@ -11,9 +11,9 @@ keywords:
   - parsing-engine
   - yacc
   - yacc-shave
-date: 2026-10-04
-updated_at: 2026-10-04T13:29:21+00:00
-last_sync: 2026-10-04T13:29:21Z
+date: 2026-11-11
+updated_at: 2026-11-11T21:35:19+00:00
+last_sync: 2026-11-11T21:35:19Z
 package_kind: binary
 has_library: false
 has_binary: true

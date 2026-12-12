@@ -6,9 +6,9 @@ author: eggyengine
 author_github: eggyengine
 repository: https://github.com/eggyengine/humpty
 keywords:
-date: 2026-10-31
-updated_at: 2026-10-31T11:48:56+00:00
-last_sync: 2026-10-31T11:48:56Z
+date: 2026-11-07
+updated_at: 2026-11-07T10:13:59+00:00
+last_sync: 2026-11-07T10:13:59Z
 package_kind: library
 has_library: true
 has_binary: false
