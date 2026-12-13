@@ -6,9 +6,9 @@ author: theseyan
 author_github: theseyan
 repository: https://github.com/theseyan/bufzilla
 keywords:
-date: 2026-05-04
-updated_at: 2026-05-04T01:39:29+00:00
-last_sync: 2026-05-04T01:39:29Z
+date: 2026-12-11
+updated_at: 2026-12-11T09:01:37+00:00
+last_sync: 2026-12-11T09:01:37Z
 package_kind: hybrid
 has_library: true
 has_binary: true

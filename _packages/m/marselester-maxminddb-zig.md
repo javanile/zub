@@ -8,9 +8,9 @@ repository: https://github.com/marselester/maxminddb.zig
 keywords:
   - maxmind
   - maxmind-db
-date: 2026-10-15
-updated_at: 2026-10-15T03:47:08+00:00
-last_sync: 2026-10-15T03:47:08Z
+date: 2026-12-12
+updated_at: 2026-12-12T21:15:22+00:00
+last_sync: 2026-12-12T21:15:22Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -140,7 +140,10 @@ const decode_options: maxminddb.Reader.DecodeOptions = .{
 };
 
 for (ips) |ip| {
-    const result = try db.lookup(ip, .{}) orelse continue;
+    const result = switch (try db.lookup(ip, .{})) {
+        .found => |result| result,
+        .not_found => continue,
+    };
     const value = try cache.decode(&db, result, decode_options);
     std.debug.print("{f} {s}\n", .{ result.network, value.city.names.?.get("en").? });
 }
@@ -149,8 +152,9 @@ for (ips) |ip| {
 Use `lookup()` to check if an IP exists without decoding.
 
 ```zig
-if (try db.lookup(ip, .{})) |result| {
-    std.debug.print("found in {f}\n", .{result.network});
+switch (try db.lookup(ip, .{})) {
+    .found => |result| std.debug.print("found in {f}\n", .{result.network}),
+    .not_found => |network| std.debug.print("no record in {f}\n", .{network}),
 }
 ```
 

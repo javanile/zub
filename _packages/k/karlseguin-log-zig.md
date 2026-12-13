@@ -8,9 +8,9 @@ repository: https://github.com/karlseguin/log.zig
 keywords:
   - logging-library
   - structured-logging
-date: 2026-12-01
-updated_at: 2026-12-01T20:57:16+00:00
-last_sync: 2026-12-01T20:57:16Z
+date: 2026-12-07
+updated_at: 2026-12-07T16:08:31+00:00
+last_sync: 2026-12-07T16:08:31Z
 package_kind: library
 has_library: true
 has_binary: false
