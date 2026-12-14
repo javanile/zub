@@ -23,9 +23,9 @@ keywords:
   - spacecraft
   - tle
   - toolkit
-date: 2026-11-16
-updated_at: 2026-11-16T22:45:56+00:00
-last_sync: 2026-11-16T22:45:56Z
+date: 2026-12-08
+updated_at: 2026-12-08T22:44:24+00:00
+last_sync: 2026-12-08T22:44:24Z
 package_kind: hybrid
 has_library: true
 has_binary: true

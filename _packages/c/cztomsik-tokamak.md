@@ -10,10 +10,10 @@ keywords:
   - dependency-injection
   - http
   - rest
-date: 2026-11-21
+date: 2026-12-03
 category: networking
-updated_at: 2026-11-21T20:20:57+00:00
-last_sync: 2026-11-21T20:20:57Z
+updated_at: 2026-12-03T10:04:22+00:00
+last_sync: 2026-12-03T10:04:22Z
 package_kind: library
 has_library: true
 has_binary: false

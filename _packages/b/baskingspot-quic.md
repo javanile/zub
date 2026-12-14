@@ -7,10 +7,10 @@ author_github: baskingspot
 repository: https://github.com/baskingspot/quic
 keywords:
   - quic
-date: 2026-11-23
+date: 2026-12-11
 category: networking
-updated_at: 2026-11-23T22:43:36+00:00
-last_sync: 2026-11-23T22:43:36Z
+updated_at: 2026-12-11T08:11:59+00:00
+last_sync: 2026-12-11T08:11:59Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -34,7 +34,7 @@ The package is three modules. `quic` holds the machine: packets, frames, streams
 
 This is RFC 9000 and the RFC 9001 packet protection around it. HTTP/3 and QPACK are not here.
 
-The driver is the newest layer. What it does not do yet is listed in [`src/io.zig`](src/io.zig): congestion control in the driver, Retry and version negotiation, connection migration, and more than one connection per endpoint.
+The driver is the newest layer. What it does not do yet is listed in [`src/io.zig`](src/io.zig): congestion control in the driver, Retry and version negotiation, connection migration.
 
 ## Work on it
 

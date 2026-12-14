@@ -8,9 +8,9 @@ repository: https://github.com/lateleite/open-orbis-zig
 keywords:
   - homebrew
   - ps4
-date: 2026-09-14
-updated_at: 2026-09-14T13:36:42+00:00
-last_sync: 2026-09-14T13:36:42Z
+date: 2026-10-07
+updated_at: 2026-10-07T22:31:25+00:00
+last_sync: 2026-10-07T22:31:25Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -28,7 +28,7 @@ permalink: /packages/lateleite/open-orbis-zig/
 
 open-orbis-zig is an ***in development*** Zig package for interfacing and packaging applications for the PlayStation 4 through the [OpenOrbis SDK toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
 
-Zig 0.17.0's development version is required.
+Zig 0.17.0 is required.
 
 **WARNING**: usage of this package has some caveats: 
 
@@ -73,6 +73,16 @@ pub fn build(b: *std.Build) !void {
     // ...then in your executable or library module
     my_module.linkLibrary(lib_musl);
 
+    // to libc CRT for executables
+    const obj_crt_exe = dep_orbis.artifact("crt_exe");
+    // ...then in your executable
+    my_module.addObject(obj_crt_exe);
+
+    // to libc CRT for libraries
+    const obj_crt_lib = dep_orbis.artifact("crt_lib");
+    // ...then in your library
+    my_module.addObject(obj_crt_lib);
+
     // to link system libraries to your module:
     const wf_syslibs = dep_orbis.namedWriteFiles("sys_libs");
     // ...then in your executable or library module
@@ -85,6 +95,18 @@ pub fn build(b: *std.Build) !void {
     // make sure to ALWAYS set this linker script in your executable,
     // or else it will be invalid on Orbis OS
     exe.setLinkerScript(dep_orbis.path("link.x"));
+
+    // to add a ProcessParam to your executables,
+    // use `buildProcessParam` and link its object to your library.
+    // see `BuildProcessParamOptions` for any available options.
+    const obj_moduleparam = orbis.buildProcessParam(b, orbis_dep, target, .{});
+    exe.root_module.addObject(obj_moduleparam);
+
+    // to add a ModuleParam to your PRX shared libraries,
+    // see `BuildModuleParamOptions` for any available options.
+    // use `buildModuleParam` and link its object to your library.
+    const obj_moduleparam = orbis.buildModuleParam(b, orbis_dep, target, .{});
+    prx.root_module.addObject(obj_moduleparam);
 
     //
     // packaging steps
@@ -143,7 +165,7 @@ pub fn build(b: *std.Build) !void {
 
 ## License
 
-Most code he is released to public domain and/or, if you prefer, under the BSD Zero Clause license.
+Most code here is released to public domain and/or, if you prefer, under the BSD Zero Clause license.
 
 Exceptions:
 

@@ -6,9 +6,9 @@ author: chung-leong
 author_github: chung-leong
 repository: https://github.com/chung-leong/zigft
 keywords:
-date: 2026-09-05
-updated_at: 2026-09-05T13:52:23+00:00
-last_sync: 2026-09-05T13:52:23Z
+date: 2026-10-05
+updated_at: 2026-10-05T03:23:37+00:00
+last_sync: 2026-10-05T03:23:37Z
 package_kind: library
 has_library: true
 has_binary: false
@@ -296,7 +296,7 @@ sum = 126
 Binding to inline functions with `comptime` or `anytype` arguments is impossible, however.
 
 As you've seen already in the example involving 
-[std.debug.print()](https://ziglang.org/documentation/0.16.0/std/#std.debug.print), binding to 
+[std.debug.print()](https://ziglang.org/documentation/0.17.0/std/#std.debug.print), binding to 
 functions with `comptime` and `anytype` arguments is permitted as long as the resulting function 
 will have no such arguments. 
 
@@ -366,5 +366,7 @@ Function binding requires hardware-specific code. CPU architectures currently su
 
 ## Support for earlier versions of Zig
 
-The main branch of Zigft is designed for Zig 0.16.x. Use the code pinned to the `v0.15.0` tag branch 
-if you're still on the oold version of Zig. Code for 0.14.x is the `v0.14.1` branch.
+The main branch of Zigft is designed for Zig 0.17.x. Use the code pinned to the `v0.16.0` or 
+`v0.15.0` tag if you're still on an old version of Zig. Code for 0.14.x is the `v0.14.1` branch.
+
+You're using `master`, try the development branch. It was last updated on 2026/11/23.

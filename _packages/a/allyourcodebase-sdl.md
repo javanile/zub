@@ -6,9 +6,9 @@ author: allyourcodebase
 author_github: allyourcodebase
 repository: https://github.com/allyourcodebase/SDL
 keywords:
-date: 2026-11-11
-updated_at: 2026-11-11T23:21:26+00:00
-last_sync: 2026-11-11T23:21:26Z
+date: 2026-12-13
+updated_at: 2026-12-13T19:13:16+00:00
+last_sync: 2026-12-13T19:13:16Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -30,13 +30,14 @@ SDL ported to the Zig build system.
 
 Supports cross compilation and custom platform configuration.
 
-# Versioning
+# Branches
 
-See `build.zig.zon` for the current Zig version, see releases for support for previous Zig versions.
+Releases of this project are available on its `release-*` branches. The last release branch to
+support Zig 0.16 and 0.17 is `release-1.1.x+3.4.x`.
 
-The versions specified in `build.zig.zon` are split between the package version (before the plus)
-and the SDL version (after the plus). For example, version `1.0.0+3.4.4` is package version 1.0.0
-with support for SDL 3.4.4.
+Versions are split between the package version (before the plus) and the SDL version (after the
+plus.) For example, version `1.1.2+3.4.22` is package version `1.1.2` which builds SDL version
+`3.4.22`.
 
 For SDL2, see the SDL2 branch.
 
@@ -134,25 +135,26 @@ All targets support cross compilation, although some targets are owned by compan
 us provide you with their SDKs because they're under a strange illusion that this will net them more
 money somehow. In those cases, instructions are provided on how to obtain the SDK yourself.
 
-- [x] Linux (includes Steam Deck)
+- [x] Linux
+  - Including Steam Deck, dependencies track latest Steam Linux Runtime.
 - [x] Windows
 - [x] macOS
-  - You can get the SDK with `1xcrun --sdk macosx --show-sdk-path` on a mac
+  - You can get the SDK with `xcrun --sdk macosx --show-sdk-path` on a mac
   - Then pass the following options, either on the command line or into `b.dependency`:
-    `-Dinclude_path=$SDK/usr/bin`,
-    `-Dlibrary_path=$SDK/usr/lib`
+    - `-Dinclude_path=$SDK/usr/include`
+    - `-Dlibrary_path=$SDK/usr/lib`
     - `-Dframework_path=$SDK/System/Library/Frameworks`.
 - [x] iOS
-  - You can get the SDK with `1xcrun --sdk iphoneos --show-sdk-path` on a mac
+  - You can get the SDK with `xcrun --sdk iphoneos --show-sdk-path` on a mac
   - Then pass the following options, either on the command line or into `b.dependency`:
-    `-Dinclude_path=$SDK/usr/bin`,
-    `-Dlibrary_path=$SDK/usr/lib`
+    - `-Dinclude_path=$SDK/usr/bin`
+    - `-Dlibrary_path=$SDK/usr/lib`
     - `-Dframework_path=$SDK/System/Library/Frameworks`.
 - [x] Android
   - Find the Android SDK online
-    - I don't personally target Android. If you do and you think we're allowed to distribute the
-      SDK via a Lazy dependency, or just want to update these instructions to add a link, open a PR
-      or file an issue!
+    - I don't personally target Android. If you do and you think we're allowed to distribute the SDK
+      via a Lazy dependency, or just want to update these instructions to add a link, open a PR or
+      file an issue!
   - Pass the following options, either on the command line or into `b.dependency`:
     - `-Dinclude_path=$SDK/toolchains/llvm/prebuilt/$HOST/sysroot/usr/include`
 - [ ] [Emscripten (help wanted!)](https://github.com/allyourcodebase/SDL/issues/5)
