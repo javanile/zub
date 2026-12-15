@@ -17,9 +17,9 @@ keywords:
   - web
   - web-assembly
   - web-framework
-date: 2026-12-09
-updated_at: 2026-12-09T18:05:24+00:00
-last_sync: 2026-12-09T18:05:24Z
+date: 2026-12-14
+updated_at: 2026-12-14T18:02:08+00:00
+last_sync: 2026-12-14T18:02:08Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -79,7 +79,7 @@ Read [Getting Started →](https://ziex.dev/learn) for more details.
 
 ## At a Glance
 
-<a href="https://ziex.dev/playground#template=app"><img src="https://ziex.dev/snippet/app.svg?v=1" alt="A Ziex page with a counter component: the + button updates on the client, the - button through a server event"></a>
+<a href="https://ziex.dev/playground#template=app"><img src="https://ziex.dev/snippet/app.svg?v=2" alt="A Ziex page with a counter component: the + button updates on the client, the - button through a server event"></a>
 
 Try this in [Playground →](https://ziex.dev/playground#template=app)
 

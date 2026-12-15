@@ -11,9 +11,9 @@ keywords:
   - client
   - event-hubs
   - sdk
-date: 2026-12-09
-updated_at: 2026-12-09T17:15:27+00:00
-last_sync: 2026-12-09T17:15:27Z
+date: 2026-12-13
+updated_at: 2026-12-13T22:14:32+00:00
+last_sync: 2026-12-13T22:14:32Z
 package_kind: hybrid
 has_library: true
 has_binary: true

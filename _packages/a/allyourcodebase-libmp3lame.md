@@ -6,9 +6,9 @@ author: allyourcodebase
 author_github: allyourcodebase
 repository: https://github.com/allyourcodebase/libmp3lame
 keywords:
-date: 2026-08-02
-updated_at: 2026-08-02T22:17:06+00:00
-last_sync: 2026-08-02T22:17:06Z
+date: 2026-08-25
+updated_at: 2026-08-25T06:13:15+00:00
+last_sync: 2026-08-25T06:13:15Z
 package_kind: library
 has_library: true
 has_binary: false

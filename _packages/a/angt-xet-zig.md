@@ -7,9 +7,9 @@ author_github: angt
 repository: https://github.com/angt/xet.zig
 keywords:
   - xet
-date: 2026-12-05
-updated_at: 2026-12-05T07:03:16+00:00
-last_sync: 2026-12-05T07:03:16Z
+date: 2026-12-14
+updated_at: 2026-12-14T20:50:17+00:00
+last_sync: 2026-12-14T20:50:17Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -103,8 +103,10 @@ A local pack holds complete, decoded files and can serve reads offline.
 Use one session to share Xorbs and deduplication metadata across files.
 Feed it from one producer. For a new snapshot, `.per_session` reduces remote
 lookups by allowing an initial probe once per session. The default `.per_file`
-allows one per file. Both policies also sample eligible chunks. A local
-match can avoid a remote request.
+allows one per file. For small files, `.adaptive` starts with per-file probes,
+spaces them 16 times farther apart after each miss, and resumes per-file
+probes when a lookup finds a usable shard. All three policies also sample
+eligible chunks. A local match can avoid a remote request.
 
 When readers usually request files in path order, feed them to the session
 in that order. Small files share the open Xorb until it reaches a packing
@@ -162,10 +164,11 @@ try client.downloadManyConcurrent(&.{
 }, 4);
 ```
 
-The last argument limits concurrent batches. A value of one uses the ordered
-path. With more than one, duplicate IDs within each window of 4,096 outputs
-share a verified stream. `size` is an optional scheduling hint. The caller
-owns and flushes the writers.
+A value of one uses the ordered path. Larger values share a single limit
+across batches and range reads. Each worker has one slot and can borrow
+idle slots for extra ranges. Duplicate IDs within each concurrent window
+of 4,096 outputs share a verified stream. `size` is an optional scheduling
+hint. The caller owns and flushes the writers.
 
 For a single download, `.window` limits concurrent terms and defaults to
 eight. The streaming whole-file path sizes its prefetch window from the
@@ -174,6 +177,21 @@ A plan fetch under 16 ms caps the window at eight to limit contention.
 On slower connections, `.window = 16` allows 16 reads of 8 MiB or two reads
 of 64 MiB. Cache storage, transport buffers and verification use separate
 memory.
+
+`client.download` accepts a `*std.Io.Writer` or a `*std.Io.File.Writer`.
+Pass a seekable temporary file writer directly to enable positional writes.
+
+```zig
+var writer = file.writer(io, &buffer);
+_ = try client.download(id, &writer, .{});
+try writer.interface.flush();
+```
+
+On large whole files with independent terms, up to eight workers can write
+at separate offsets and verify chunks in parallel. Each worker uses 4 MiB
+of decode buffers. If a chunk crosses a term boundary, the ordered reader
+can fetch the data again. Flush the writer after success and discard the
+temporary file on failure.
 
 A download can reuse the same signed Xorb range at different positions in
 one file, even with no cache attached. This also applies to partial reads
@@ -332,8 +350,9 @@ once, including on cancellation. A single run needs no descriptor allocation.
   can still share in-flight reads. Custom chunking bypasses the cache.
 
 A custom backend can use `cache.borrowPlan` or `cache.tryConsume` with a
-`Download.File.Plan` and `Download.File.Opener`. A null result requests the
-ordinary streaming path. A successful borrow can outlive the plan.
+`Download.File.Plan`, a `Download.File.Opener` and `Cache.ReadOptions`. A null
+result requests the ordinary streaming path. A successful borrow can outlive
+the plan.
 
 ## Read an immutable pack
 
@@ -442,7 +461,8 @@ Keep the source stable and the input nodes separate from any output
 
 Implement `xet.Store.put_fn` for Xorbs and shards. The object bytes are
 borrowed for the duration of the call. A bounded session can overlap
-storage writes with ingestion.
+storage writes with ingestion. Use `xet.Store.Kind` for `item.kind` and
+`xet.Upload.Compression` for the file's `compression` option.
 
 ```zig
 var upload = try xet.Upload.initConcurrent(gpa, io, destination, 2);

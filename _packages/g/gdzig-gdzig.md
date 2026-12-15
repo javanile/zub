@@ -10,9 +10,9 @@ keywords:
   - godot
   - godot-engine
   - godot4
-date: 2026-11-21
-updated_at: 2026-11-21T15:41:12+00:00
-last_sync: 2026-11-21T15:41:12Z
+date: 2026-12-14
+updated_at: 2026-12-14T15:43:05+00:00
+last_sync: 2026-12-14T15:43:05Z
 package_kind: library
 has_library: true
 has_binary: false
