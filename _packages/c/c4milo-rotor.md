@@ -57,7 +57,7 @@ Linux, kqueue on macOS, and epoll on Linux where io_uring is not available.
 | Safety | Assertions stay on in release builds. Misuse stops the program at a named check. A library that tries to tick a reactor it shares fails to compile. |
 | Stalls | Each loop counts the turns that held it too long, and a reactor names the callback. A thread of the program can see a callback that never returns. |
 | Dependencies | None. Zig 0.16.0 and its standard library. |
-| Version | 0.11.0 |
+| Version | 0.12.0 |
 | License | Apache-2.0 |
 
 ## Why rotor
@@ -87,10 +87,16 @@ Linux, kqueue on macOS, and epoll on Linux where io_uring is not available.
 
 ## Status
 
-rotor is at version 0.11.0. Everything planned for version one is built: TCP, UDP with ECN on
+rotor is at version 0.12.0. Everything planned for version one is built: TCP, UDP with ECN on
 both kernels and segmentation offload on Linux, files, timers, deadlines and cancellation, and
 messages between loops, in one process or several. One conformance suite, written against the
 public API, passes on all three backends, and CI runs it on every push.
+
+Version 0.12.0 names the io_uring backend `.io_uring` in `rotor.Backend`, in place of `.uring`
+([design record 20](docs/decisions/0020-an-epoll-backend.md)). A program that requires the backend,
+or compares with it, names `.io_uring` when it moves. Version 0.12.0 also lets a datagram socket
+share its port, with `DatagramOptions.reuse_port`
+([design record 15](docs/decisions/0015-datagrams.md)).
 
 Version 0.11.0 splits rotor into a core and an optional reactor
 ([design record 33](docs/decisions/0033-a-core-and-an-optional-layer.md)). The core is the loop and
@@ -108,7 +114,7 @@ pieces makes a `rotor.Reactor(rotor.Loop)` in place of a `rotor.Loop` when it mo
 > **In a container, Linux runs epoll unless io_uring is allowed.** Docker's default seccomp
 > profile refuses io_uring. Run with `--security-opt seccomp=unconfined`, or a profile that allows
 > the io_uring system calls, to get io_uring. `rotor.backend()` says which backend a process runs;
-> a program that needs io_uring checks it at startup, or calls `rotor.require_backend(.uring)`
+> a program that needs io_uring checks it at startup, or calls `rotor.require_backend(.io_uring)`
 > first, which fails where the kernel refuses io_uring.
 
 > [!IMPORTANT]
@@ -122,7 +128,7 @@ pieces makes a `rotor.Reactor(rotor.Loop)` in place of a `rotor.Loop` when it mo
 Add rotor to a project:
 
 ```bash
-zig fetch --save git+https://github.com/c4milo/rotor#v0.11.0
+zig fetch --save git+https://github.com/c4milo/rotor#v0.12.0
 ```
 
 In `build.zig`:
@@ -286,6 +292,7 @@ and the commands to take every number again.
 | [32](docs/decisions/0032-a-cross-core-call-helper.md) | a cross-core call | accepted |
 | [33](docs/decisions/0033-a-core-and-an-optional-layer.md) | a core for the loop, and an optional reactor | accepted |
 | [34](docs/decisions/0034-a-package-for-std-io-futures.md) | a package of its own for `std.Io` and its Future API | accepted, not built |
+| [36](docs/decisions/0036-af-xdp-for-datagrams.md) | AF_XDP for datagrams | accepted, not built |
 
 A proposed record describes something not yet built. A declined record describes something rotor
 will not build, and why. A withdrawn record was proposed and then withdrawn, and rotor builds

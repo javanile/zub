@@ -11,9 +11,9 @@ keywords:
   - awesome-list
   - bun
   - mach
-date: 2026-12-11
-updated_at: 2026-12-11T21:53:02+00:00
-last_sync: 2026-12-11T21:53:02Z
+date: 2026-12-15
+updated_at: 2026-12-15T10:28:42+00:00
+last_sync: 2026-12-15T10:28:42Z
 package_kind: library
 has_library: false
 has_binary: false
@@ -461,6 +461,7 @@ permalink: /packages/zigcc/awesome-zig/
 - [squeek502/zua](https://github.com/squeek502/zua) - An implementation of Lua 5.1 in Zig, for learning purposes.
 - [Vexu/bog](https://github.com/Vexu/bog) - Small, strongly typed, embeddable language.
 - [zish](https://github.com/rotkonetworks/zish) - An opinionated shell written in Zig.
+- [fola](https://github.com/kamalogudah/fola) - A Ruby-like programming language implemented in Zig. AI-assisted.
 
 ### Emulators
 
@@ -554,6 +555,7 @@ permalink: /packages/zigcc/awesome-zig/
 - [brmassa/liquidz](https://gitlab.com/brmassa/liquidz) - A [Liquid template language](https://shopify.github.io/liquid/) implementation in Zig.
 - [h0rv/zchema](https://github.com/h0rv/zchema) - Typed JSON APIs with validation and OpenAPI 3.1 generation, built on std.http.Server. AI-assisted.
 - [deatil/zig-vin](https://github.com/deatil/zig-vin) - A template render library like jinja2 for zig. AI-assisted.
+- [zoda](https://github.com/kamalogudah/zoda) - A small Zig web toolkit inspired by Roda. AI-assisted.
 
 ### Web3 Framework
 
@@ -617,6 +619,9 @@ permalink: /packages/zigcc/awesome-zig/
 - [lispking/kvdb](https://github.com/lispking/kvdb) - A lightweight, high-performance embedded key-value database written in Zig.
 - [pedronaugusto/chronicle](https://github.com/pedronaugusto/chronicle) - An append-only event log for Zig, where a journal is a directory of segment files holding one JSON object per line. AI-assisted.
 - [antflydb/antfly](https://github.com/antflydb/antfly) - A search-and-inference database written in Zig, with full-text, vector and graph indexes over the same table. AI-assisted.
+- [im-ng/cassandra.zig](https://github.com/im-ng/cassandra.zig) - A minimal Cassandra (CQL) client module written in Zig. AI-assisted.
+- [im-ng/mongodb.zig](https://github.com/im-ng/mongodb.zig) - A minimal and native MongoDB driver for Zig. AI-assisted.
+- [im-ng/mysql.zig](https://github.com/im-ng/mysql.zig) - A minimal and native MySQL driver for Zig. AI-assisted.
 
 ### Linear Algebra
 

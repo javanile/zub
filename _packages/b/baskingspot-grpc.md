@@ -10,10 +10,10 @@ keywords:
   - http2
   - protobuf
   - rpc
-date: 2026-11-23
+date: 2026-12-09
 category: networking
-updated_at: 2026-11-23T22:43:34+00:00
-last_sync: 2026-11-23T22:43:34Z
+updated_at: 2026-12-09T19:10:14+00:00
+last_sync: 2026-12-09T19:10:14Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -150,9 +150,15 @@ const grpc = b.dependency("grpc", .{ .target = target, .optimize = optimize });
 exe.root_module.addImport("grpc", grpc.module("grpc"));
 ```
 
-For TLS, set `.tls = true` on the dependency and import `grpc_tls`. A
-core-only consumer fetches `http` and `stdx`, and nothing that links crypto.
-`zig build test -Dtls=false` runs the core tests without the TLS module.
+For TLS, set `.tls = true` on the dependency and import `grpc_tls`. It builds
+`baskingspot/tls` with the `auto` crypto backend, as the previous tls pin did,
+so a TLS build needs libcrypto headers and can sign the RSA credentials a
+caller supplies. Pass `.crypto = .native` for a libcrypto-free build; native
+signs ECDSA and Ed25519 but not RSA. A consumer that also depends on `tls` to
+build its own signer must pass the same `crypto` value there, so both resolve
+one tls package. A core-only consumer fetches `http` and `stdx` and links no
+crypto. `zig build test -Dtls=false` runs the core tests without the TLS
+module.
 
 grpc builds with Zig 0.17.1.
 
@@ -171,7 +177,7 @@ grpc builds with Zig 0.17.1.
 
 ## Work on it
 
-`nix develop` provides the toolchain, including the conformance runner. `just
+Direnv loads the dev shell from `.envrc`, which provides the toolchain, including the conformance runner. `just
 ci` runs what CI runs. `just test` runs the unit tests through testingx with
 a two-minute timeout, which turns a blocked socket into a failure instead of
 a stall. `just conformance-server-tls` runs the combined server suite, and

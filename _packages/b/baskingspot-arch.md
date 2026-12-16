@@ -9,9 +9,9 @@ keywords:
   - cpu
   - cpuid
   - simd
-date: 2026-12-14
-updated_at: 2026-12-14T09:54:36+00:00
-last_sync: 2026-12-14T09:54:36Z
+date: 2026-12-16
+updated_at: 2026-12-16T01:48:15+00:00
+last_sync: 2026-12-16T01:48:15Z
 package_kind: library
 has_library: true
 has_binary: false
@@ -25,50 +25,44 @@ sync_source: zigistry
 permalink: /packages/baskingspot/arch/
 ---
 
-# arch
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/static/logo-dark.svg">
+    <img src="docs/static/logo.svg" alt="arch" height="48">
+  </picture>
+</h1>
 
 Runtime CPU feature detection and per-level function dispatch for Zig.
 
-One baseline x86-64 binary can run AVX2 kernels on an AVX2 host and AVX-512
-kernels on an AVX-512 host. Zig 0.17 has no per-function target features, so
-arch compiles the same kernel once per CPU level as separate objects, then
-picks the best one at startup.
-
-This is incubating. The API will change, and it is not ready to depend on.
+A baseline binary can run AVX2 and AVX-512 kernels when the host has them. Zig 0.17 has no per-function target features, so arch compiles the same kernel once per CPU level as separate objects and installs the best one before `main`. Detection reads CPUID and XCR0 on x86-64, and HWCAP, HWCAP2, HWCAP3, or macOS sysctls on aarch64.
 
 ## What is in it
 
-- `arch.detect()` reads x86-64 CPUID and XCR0 once and returns a feature set;
-  `arch.aarch64.detect()` reads Linux HWCAP/HWCAP2 or macOS sysctls once.
-- `arch.x86_64_levels` names the standard x86-64 levels and what each needs.
-- `arch.addVariants()` compiles a kernel file once per level.
-- `arch.addResolved()` generates a module of function pointers, typed by a
-  small manifest, and installs the best level before `main`.
+- [Detection](https://baskingspot.dev/arch/#detection): `arch.detect()` reads CPUID and XCR0 once; `arch.aarch64.detect()` reads Linux HWCAP or macOS sysctls, with the SVE vector length and MIDR fields.
+- [Levels](https://baskingspot.dev/arch/#levels): a `Level` names a CPU model, extra features to compile with, the features a host needs, and an optional minimum SVE length.
+- [Generated modules](https://baskingspot.dev/arch/#generated-modules): `addResolved` compiles one object per level, emits a typed module of function pointers, and installs the best level from `.init_array` or `__DATA,__mod_init_func`.
+- [Dispatch policy](https://baskingspot.dev/arch/#dispatch-policy): `.dispatch = .auto` compiles directly for a native or named CPU and keeps the runtime table for a baseline target; `.runtime` and `.native` force the choice.
+- [Limits](https://baskingspot.dev/arch/#limits): the generated boundary is C ABI, Windows COFF falls back to direct compilation, and SVE selection is vector-length gated.
 
-`Level` is data: an id, a CPU model, extra features to compile with, and
-the features a host must have to run the level. The standard x86-64 psABI
-levels are `arch.x86_64_levels`; a library can add its own list, such as v4
-plus AVX-512 extensions.
+Not implemented:
 
-The exported function is the C boundary. The work stays in normal Zig:
+- Zig-signature functions: the generated module exports C-ABI functions; a Zig wrapper can forward slices and structs.
+- Windows COFF init: the generated module re-exports the source directly on COFF.
+- SVE vector code generation: `min_sve_bytes` selects a level, but Zig fixed vectors still lower to NEON.
 
-```zig
-pub fn sum(bytes: [*]const u8, len: usize) callconv(.c) u64 {
-    return sumImpl(bytes, len);
-}
+## Install
 
-fn sumImpl(bytes: [*]const u8, len: usize) u64 {
-    // @Vector(Width, u8), where Width follows builtin.cpu
-}
+```sh
+zig fetch --save https://baskingspot.dev/arch/v0.1.0.tar.gz
 ```
 
-The library's `build.zig` registers the generated module:
+In `build.zig`, import the build helper and point it at the kernel and manifest:
 
 ```zig
 const arch = @import("arch");
-const dep = b.dependency("arch", .{});
+const arch_dep = b.dependency("arch", .{ .target = target, .optimize = optimize });
 
-_ = arch.addResolved(b, dep, .{
+const fast = arch.addResolved(b, arch_dep, .{
     .name = "fast",
     .target = target,
     .optimize = optimize,
@@ -76,47 +70,26 @@ _ = arch.addResolved(b, dep, .{
     .api = b.path("src/api.zig"),
     .names = &.{"sum"},
     .levels = &arch.x86_64_levels,
-    .prefix = "fast",
 });
 ```
 
-A consumer imports it and calls it:
+A consumer imports the generated module and calls its functions. The package builds with Zig 0.17.
 
-```zig
-const fast = @import("fast");
-const total = fast.sum(bytes.ptr, bytes.len);
-```
+## Documentation
 
-No `detect`, no `resolve`, and no arch dependency in the consumer. `prefix`
-is optional; when omitted, the generated symbol prefix is derived from the
-package identity so two copies in one link do not collide.
-
-## What works
-
-x86-64 on Linux ELF and macOS Mach-O. The generated module installs the
-selected level from `.init_array` or `__DATA,__mod_init_func`. The table
-starts at the fallback symbol, so a call before installation, or on a target
-with no init section, is correct and runs the fallback level. On non-x86 and
-COFF targets the generated module calls the source directly.
-
-Detection reads CPUID leaves 1, 7 (both subleaves), and the extended leaves,
-gated by XCR0, and runs once through an atomic state. aarch64 detection reads
-Linux HWCAP/HWCAP2 or macOS sysctls and exposes the feature set and MIDR
-implementer/part. SVE dispatch is next.
-
-## Install
-
-`zig fetch --save git+https://github.com/baskingspot/arch`
-
-There is no tag yet. The package builds with Zig 0.17.1.
+- The [guide](https://baskingspot.dev/arch/) covers detection, levels, generated modules, dispatch policy, and limits, with examples.
+- The [API reference](https://baskingspot.dev/arch/api/) documents every symbol.
 
 ## Work on it
 
-`nix develop` provides the toolchain. `just ci` runs the unit tests, the
-consumer fixture under the qemu CPU models, the compile-fail manifest check,
-and the linters.
+Direnv loads the dev shell. `just ci` runs the unit tests, the qemu fixture matrix, the codegen and manifest audits, the linter, and the docs build. `just test` runs the same runtime checks without the docs build, and `just bench` measures the call overhead on the current host.
 
 ## License
 
-MIT. See `LICENSE`. The CPUID tables follow Zig's standard library; see
-[`THIRD_PARTY.md`](THIRD_PARTY.md).
+MIT. See [`LICENSE`](LICENSE). The CPUID tables follow Zig's standard library; see [`THIRD_PARTY.md`](THIRD_PARTY.md). The logo files in `docs/static/` are baskingspot marks and are not covered by the MIT license. See [`docs/static/LICENSE`](docs/static/LICENSE).
+
+## How it's made
+
+Built with LLM assistance. [How, in detail](https://github.com/baskingspot/.github/blob/main/docs/AI.md).
+
+<a href="https://github.com/baskingspot"><img src="https://raw.githubusercontent.com/baskingspot/.github/main/brand/assets/badge.svg" alt="baskingspot" height="24"></a>
