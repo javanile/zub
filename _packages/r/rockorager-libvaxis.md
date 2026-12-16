@@ -7,10 +7,10 @@ author_github: rockorager
 repository: https://github.com/rockorager/libvaxis
 keywords:
   - tui
-date: 2026-12-15
+date: 2026-12-16
 category: tooling
-updated_at: 2026-12-15T19:13:33+00:00
-last_sync: 2026-12-15T19:13:33Z
+updated_at: 2026-12-16T14:44:46+00:00
+last_sync: 2026-12-16T14:44:46Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -49,7 +49,7 @@ Unix-likes.
 - [Kitty Keyboard Protocol](https://sw.kovidgoyal.net/kitty/keyboard-protocol/)
 - [Fancy underlines](https://sw.kovidgoyal.net/kitty/underlines/) (undercurl, etc)
 - Mouse Shapes (OSC 22)
-- System Clipboard (OSC 52)
+- System Clipboard (OSC 52 and the kitty clipboard protocol, OSC 5522)
 - System Notifications (OSC 9)
 - System Notifications (OSC 777)
 - [Program Status](https://www.superlogical.com/rex/docs/build/program-status) (OSC 7501)

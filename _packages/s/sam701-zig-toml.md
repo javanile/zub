@@ -8,10 +8,10 @@ repository: https://github.com/sam701/zig-toml
 keywords:
   - parser
   - toml
-date: 2026-11-16
+date: 2026-12-08
 category: data-formats
-updated_at: 2026-11-16T03:54:32+00:00
-last_sync: 2026-11-16T03:54:32Z
+updated_at: 2026-12-08T22:43:42+00:00
+last_sync: 2026-12-08T22:43:42Z
 package_kind: hybrid
 has_library: true
 has_binary: true

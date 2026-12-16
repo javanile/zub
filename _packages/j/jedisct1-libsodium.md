@@ -9,10 +9,10 @@ keywords:
   - c
   - crypto
   - cryptography
-date: 2026-12-08
+date: 2026-12-16
 category: systems
-updated_at: 2026-12-08T04:26:15+00:00
-last_sync: 2026-12-08T04:26:15Z
+updated_at: 2026-12-16T12:08:21+00:00
+last_sync: 2026-12-16T12:08:21Z
 package_kind: hybrid
 has_library: true
 has_binary: true

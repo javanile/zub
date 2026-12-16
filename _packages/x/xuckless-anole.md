@@ -17,10 +17,10 @@ keywords:
   - tls
   - websocket
   - webtransport
-date: 2026-11-30
+date: 2026-12-16
 category: systems
-updated_at: 2026-11-30T15:44:22+00:00
-last_sync: 2026-11-30T15:44:22Z
+updated_at: 2026-12-16T11:46:11+00:00
+last_sync: 2026-12-16T11:46:11Z
 package_kind: hybrid
 has_library: true
 has_binary: true
