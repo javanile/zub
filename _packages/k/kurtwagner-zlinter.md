@@ -9,10 +9,10 @@ keywords:
   - linter
   - linters
   - static-analysis
-date: 2026-12-08
+date: 2026-12-16
 category: tooling
-updated_at: 2026-12-08T22:44:57+00:00
-last_sync: 2026-12-08T22:44:57Z
+updated_at: 2026-12-16T22:13:11+00:00
+last_sync: 2026-12-16T22:13:11Z
 package_kind: hybrid
 has_library: true
 has_binary: true

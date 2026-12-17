@@ -6,9 +6,14 @@ author: baskingspot
 author_github: baskingspot
 repository: https://github.com/baskingspot/html
 keywords:
-date: 2026-10-30
-updated_at: 2026-10-30T16:34:16+00:00
-last_sync: 2026-10-30T16:34:16Z
+  - html
+  - html5
+  - parser
+  - whatwg
+date: 2026-11-23
+category: data-formats
+updated_at: 2026-11-23T22:43:48+00:00
+last_sync: 2026-11-23T22:43:48Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -22,69 +27,40 @@ sync_source: zigistry
 permalink: /packages/baskingspot/html/
 ---
 
-# html
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/static/logo-dark.svg">
+    <img src="docs/static/logo.svg" alt="html" height="48">
+  </picture>
+</h1>
 
 HTML in Zig, the way the WHATWG HTML standard parses it.
 
 This project is incubating. It is unstable, its API will change, and it is not ready to depend on.
 
-std has no HTML parser, and the Zig ones that follow the standard are GPL or stop short of it. This package implements the standard's parsing algorithm itself and checks it against the suites browsers use. The tokenizer passes all 7,045 html5lib-tests tokenizer cases, including the 2026 addition of processing instructions. Tree construction builds the expected tree for 1,963 of the 1,967 cases in the web-platform-tests tree construction corpus, 3,706 runs across both scripting modes; the other 4 need DOM behavior beyond parsing (see Not implemented). Neither does I/O, and both take input in any split, so a document can stream through them from a socket.
+std has no HTML parser, and the Zig ones that follow the standard are GPL or stop short of it. This package implements the standard's parsing algorithm itself and checks it against the suites browsers use. Neither the tokenizer nor the parser does I/O, and both take input in any split, so a document can stream through them from a socket.
 
-## What is in it
-
-- `parse` and `Parser`: UTF-8 bytes in, a `Document` out, built by the standard's tree construction: implied tags, misnested formatting (the adoption agency), tables and foster parenting, templates, framesets, SVG and MathML, and quirks mode from the DOCTYPE.
-- `parseFragment`: markup parsed in the context of an element, as `innerHTML` parses it.
-- `Document`: the tree, one array of nodes linked by index, with its strings in one arena.
-- `Tokenizer`: the stage before tree construction, for callers who want tokens: DOCTYPE, start and end tags, comments, processing instructions, and text, with every parse error code and its position.
-
-Not implemented yet:
-
-- Encoding sniffing. Input is UTF-8; a byte order mark is an ordinary character.
-- Serializing a tree back to HTML.
-- Tree construction parse errors. The tokenizer reports its own.
-- A depth limit. Scope checks walk the open elements, as the standard defines them, so pathologically deep input such as 40,000 nested `<div>`s takes seconds.
-- What only a browser needs: scripts, custom elements, declarative shadow roots, the sanitizer, form association, and the `selectedcontent` cloning that §4.10 asks of the parser.
-
-## Use
+The tokenizer produces the expected tokens in all 7,045 html5lib-tests runs, including processing instructions. Twenty runs differ on parse errors, 16 only in the position of EOF. Tree construction builds the expected tree for 1,963 of the 1,967 web-platform-tests cases (3,898 runs across both scripting modes). The other four need DOM behavior beyond parsing (see Not implemented).
 
 ```zig
 var doc = try html.parse(gpa, "<p class=intro>Hello, <b>world</b>", .{});
 defer doc.deinit();
-walk(&doc, .root, 0);
 ```
 
-```zig
-fn walk(doc: *const html.Document, parent: html.Node.Index, depth: u32) void {
-    var children = doc.children(parent);
-    while (children.next()) |child| {
-        switch (doc.node(child).data) {
-            .element => |element| std.debug.print("{d} <{s}>\n", .{ depth, element.name }),
-            .text => |text| std.debug.print("{d} {s}\n", .{ depth, text.items }),
-            else => {},
-        }
-        walk(doc, child, depth + 1);
-    }
-}
-```
+## What is in it
 
-That prints `html`, `head`, `body`, `p`, `Hello, `, `b`, and `world`: the parser adds the elements the markup implies, as browsers do.
+- [The parser](https://baskingspot.dev/html/#the-parser): `parse` and `Parser` run tree construction and return a `Document`, with the elements the markup implies.
+- [The document tree](https://baskingspot.dev/html/#the-document-tree): `Document` is one array of nodes linked by index. It owns the strings the parser copies.
+- [The tokenizer](https://baskingspot.dev/html/#the-tokenizer): `Tokenizer` is the stage before tree construction, for callers who want tokens and parse errors.
+- [Conformance](https://baskingspot.dev/html/#conformance): the corpora that `just test` runs, and the cases that diverge from them.
 
-To stream, feed a `Parser` as bytes arrive and call `finish` at the end, which returns the document:
+Not implemented:
 
-```zig
-var parser: html.Parser = try .init(gpa, .{});
-defer parser.deinit();
-try parser.feed("<ul><li>one<li>t");
-try parser.feed("wo</ul>");
-var doc = try parser.finish();
-defer doc.deinit();
-```
-
-`parseFragment(gpa, "<td>cell", .{ .name = "tr" }, .{})` parses markup as the contents of a `tr`. The fragment's nodes are the children of `.root`.
-
-`Options.scripting` defaults to `.enabled`, as in browsers, so `noscript` holds raw text. Set it to `.disabled` to parse `noscript` contents as markup.
-
-The `Tokenizer` alone works the same way: `feed`, `finish`, and `next` until it returns null, which means it wants more input. A token's slices stay valid until the next call to `next`.
+- Encoding sniffing. Input is UTF-8; a byte order mark is an ordinary character.
+- Serializing a tree back to HTML.
+- Tree construction parse errors. The tokenizer reports its own.
+- A depth limit. Some scope checks still walk the entire stack of open elements, so deeply nested input can take quadratic time.
+- What only a browser needs: scripts, custom elements, declarative shadow roots, the sanitizer, form association, and the `selectedcontent` cloning that §4.10 asks of the parser.
 
 ## Install
 
@@ -99,7 +75,13 @@ const html = b.dependency("html", .{ .target = target, .optimize = optimize });
 exe.root_module.addImport("html", html.module("html"));
 ```
 
-html builds with Zig 0.16 only.
+html requires Zig 0.17.1 or later in the 0.17 series.
+
+## Documentation
+
+- The [guide](https://baskingspot.dev/html/) covers the parser, the document tree, the tokenizer, and the corpora behind them.
+- The [API reference](https://baskingspot.dev/html/api/) documents every public symbol.
+- [`docs/examples/`](docs/examples/) exercises the guide's parsing examples. `just test` compiles and runs them with the module's own tests.
 
 ## Work on it
 
@@ -107,12 +89,24 @@ html builds with Zig 0.16 only.
 just ci
 ```
 
-`nix develop` provides the toolchain. `just` lists the recipes, and `just ci` runs what CI runs. `just bench-compare` times this parser against Go's x/net/html and Rust's html5ever on a pinned corpus of real pages; `bench/README.md` has the method.
+Direnv loads the dev shell from `.envrc`, which provides the toolchain and the site tools. `just` lists the recipes, and `just ci` runs what CI runs: the tests, lint, and the site build. `just guide` serves the guide with live reload, and `just doc` builds the whole site into `zig-out/site/html/`.
+
+`just test` runs all five suites once in Debug. To run one, use `zig build test-unit`, `zig build test-tokenizer`, `zig build test-tree`, `zig build test-examples`, or `zig build test-stream`.
+
+Corpus failures print a replay command, for example `zig build test-tree -Dcase=tests1.dat:2` or `zig build test-tokenizer -Dcase=test1.test:1`. The number counts cases from 1 within the pinned file, before expanding initial states or scripting modes. Replay keeps both whole and bytewise feeds.
+
+`just test` replays the streaming seeds. `just fuzz` mutates them with Zig's fuzzer and checks that feeding one byte at a time preserves tokens, parse errors and trees. Use `just fuzz 100K` for a longer run.
+
+Use `just fuzz` when checking the exit status. Zig 0.17.1 can report a failing input and still exit successfully. The recipe checks the report and returns an error in that case.
+
+`just bench-compare` times this parser against Go's x/net/html and Rust's html5ever on a pinned corpus of real pages; `bench/README.md` has the method.
 
 ## License
 
-MIT. See `LICENSE`. The vendored test corpora and the generated entity table come from elsewhere; see `THIRD_PARTY.md`.
+MIT. See [`LICENSE`](LICENSE). The vendored test corpora and the generated entity table come from elsewhere; [`THIRD_PARTY.md`](THIRD_PARTY.md) lists their terms. The logo files in `docs/static/` are baskingspot marks and are not covered by it. See [`docs/static/LICENSE`](docs/static/LICENSE).
 
 ## How it's made
 
 Built with LLM assistance. [How, in detail](https://github.com/baskingspot/.github/blob/main/docs/AI.md).
+
+<a href="https://github.com/baskingspot"><img src="https://raw.githubusercontent.com/baskingspot/.github/main/brand/assets/badge.svg" alt="baskingspot" height="24"></a>

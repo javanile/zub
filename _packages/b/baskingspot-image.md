@@ -6,9 +6,15 @@ author: baskingspot
 author_github: baskingspot
 repository: https://github.com/baskingspot/image
 keywords:
-date: 2026-11-07
-updated_at: 2026-11-07T09:29:38+00:00
-last_sync: 2026-11-07T09:29:38Z
+  - gif
+  - jpeg
+  - jpeg-xl
+  - png
+  - tiff
+  - webp
+date: 2026-11-29
+updated_at: 2026-11-29T08:20:26+00:00
+last_sync: 2026-11-29T08:20:26Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -88,7 +94,7 @@ const image = b.dependency("image", .{ .target = target, .optimize = optimize })
 exe.root_module.addImport("image", image.module("image"));
 ```
 
-image builds with Zig 0.16 only.
+image builds with Zig 0.17 only, 0.17.1 or later.
 
 ## Documentation
 
@@ -104,11 +110,18 @@ image builds with Zig 0.16 only.
 just ci
 ```
 
-`nix develop` provides the toolchain, the reference libraries, the comparison
-arms, and the site tools. `just ci` runs what CI runs: the tests and the
-guide's examples in Debug and ReleaseSafe and on a big-endian target, each
-fuzz target over its seeds, the linters, the differential comparison against
-the reference decoders, and the site build. `just fuzz`, `just oracle`, and
+Direnv loads the dev shell, which provides the toolchain, the reference libraries, the comparison
+arms, and the site tools. For a local check, `just test` runs the unit tests,
+guide examples, oracle comparison tests, and fuzz seeds in Debug.
+To compile and run only matching unit tests, use a name substring:
+`just test png`, `just test png.Decoder`, or `just test 'several groups'`.
+Run the other suites separately with `zig build test-examples`,
+`zig build test-compare`, or `zig build fuzz-zig` (seeds only).
+
+All local and CI tests run in Debug, including fuzzing and oracle comparisons.
+`just ci` runs the native tests, baseline x86-64 and x86-64-v3 on x86-64 hosts,
+the big-endian tests, the linters, the differential
+comparison against the reference decoders, and the site build. `just fuzz`, `just oracle`, and
 `just bench-compare` run the longer versions. `just corpus` fetches the
 conformance suites (see [`corpus/README.md`](corpus/README.md) and
 [`THIRD_PARTY.md`](THIRD_PARTY.md)). `just guide` serves the guide with live
