@@ -14,10 +14,10 @@ keywords:
   - wasm
   - webassembly
   - zero-dependency
-date: 2026-11-06
+date: 2026-12-18
 category: systems
-updated_at: 2026-11-06T15:26:13+00:00
-last_sync: 2026-11-06T15:26:13Z
+updated_at: 2026-12-18T14:45:03+00:00
+last_sync: 2026-12-18T14:45:03Z
 package_kind: hybrid
 has_library: true
 has_binary: true

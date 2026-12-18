@@ -8,9 +8,9 @@ repository: https://github.com/jedisct1/zig-asymcrypt
 keywords:
   - asymcrypt
   - encryption
-date: 2026-10-05
-updated_at: 2026-10-05T17:52:28+00:00
-last_sync: 2026-10-05T17:52:28Z
+date: 2026-12-04
+updated_at: 2026-12-04T03:49:40+00:00
+last_sync: 2026-12-04T03:49:40Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -57,7 +57,7 @@ You create the keys once, with a single command. After that, the machine can enc
 
 ## Installing
 
-You'll need Zig 0.16 or later. Then:
+You'll need Zig 0.18 or later. Then:
 
 ```sh
 zig build -Doptimize=ReleaseFast

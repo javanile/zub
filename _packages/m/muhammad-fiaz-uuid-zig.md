@@ -12,9 +12,9 @@ keywords:
   - uuid-v7
   - uuid-zig
   - uuidv4
-date: 2026-10-31
-updated_at: 2026-10-31T14:21:55+00:00
-last_sync: 2026-10-31T14:21:55Z
+date: 2026-12-15
+updated_at: 2026-12-15T11:37:27+00:00
+last_sync: 2026-12-15T11:37:27Z
 package_kind: hybrid
 has_library: true
 has_binary: true
