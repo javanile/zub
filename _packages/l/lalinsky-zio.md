@@ -17,10 +17,10 @@ keywords:
   - kqueue
   - networking
   - poll
-date: 2026-12-15
+date: 2026-12-18
 category: networking
-updated_at: 2026-12-15T22:06:12+00:00
-last_sync: 2026-12-15T22:06:12Z
+updated_at: 2026-12-18T22:10:40+00:00
+last_sync: 2026-12-18T22:10:40Z
 package_kind: hybrid
 has_library: true
 has_binary: true

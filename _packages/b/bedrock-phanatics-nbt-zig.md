@@ -9,9 +9,9 @@ keywords:
   - encoding-decoding
   - minecraft
   - nbt
-date: 2026-11-12
-updated_at: 2026-11-12T02:27:58+00:00
-last_sync: 2026-11-12T02:27:58Z
+date: 2026-12-11
+updated_at: 2026-12-11T17:54:51+00:00
+last_sync: 2026-12-11T17:54:51Z
 package_kind: hybrid
 has_library: true
 has_binary: true

@@ -11,9 +11,9 @@ keywords:
   - lsp-server
   - zig-language-server
   - zig-lsp
-date: 2026-12-16
-updated_at: 2026-12-16T18:22:31+00:00
-last_sync: 2026-12-16T18:22:31Z
+date: 2026-12-19
+updated_at: 2026-12-19T08:31:04+00:00
+last_sync: 2026-12-19T08:31:04Z
 package_kind: binary
 has_library: false
 has_binary: true
@@ -65,6 +65,7 @@ A language server (LSP) for Zig, built on an incremental query engine. Website: 
 | Emacs | Package [zig-analyzer.el](https://github.com/jinzhongjia/zig-analyzer.el), developed in [`editors/emacs`](editors/emacs) (eglot) |
 | Sublime Text | LSP package, see [docs/editors.md](docs/editors.md#sublime-text) |
 | Kate | Built-in LSP client, see [docs/editors.md](docs/editors.md#kate) |
+| Winc 0.3.798+ | Plugin [zig-analyzer.winc](https://github.com/jinzhongjia/zig-analyzer.winc), developed in [`editors/winc`](editors/winc) |
 | JetBrains IDEs | LSP4IJ, see [docs/editors.md](docs/editors.md#jetbrains-ides-lsp4ij) |
 | coc.nvim | `coc-settings.json`, see [docs/editors.md](docs/editors.md#cocnvim) |
 
