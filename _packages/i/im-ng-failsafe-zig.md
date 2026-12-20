@@ -17,9 +17,9 @@ package_kind: hybrid
 has_library: true
 has_binary: true
 has_distributable_binary: true
-binary_count: 6
-distributable_binary_count: 6
-multiple_binaries: true
+binary_count: 1
+distributable_binary_count: 1
+multiple_binaries: false
 is_sponsor: false
 sync_priority: normal
 sync_source: zigistry
@@ -34,10 +34,11 @@ executor decide what happens after a failure.
 ```bash
 zig build test           # run the test suite
 zig build docs-examples  # type-check every documentation snippet
-zig build example        # composition example
-zig build example-http   # HTTP retry example (needs network)
-zig build example-http-server  # local offline HTTP retry example
-zig build example-config      # JSON config example
+zig build docs-examples  # type-check every documentation snippet
+
+# Runnable examples live in one package; start the trail here:
+cd examples && zig build 01-basic
+zig build --build-file examples/build.zig 17-config  # JSON config example
 
 bun install              # once, for the documentation site
 bun run docs:dev         # VitePress guides in docs/
@@ -130,8 +131,8 @@ Array order is outermost first. Supported types: `retry`, `fallback`,
 milliseconds (`*_ms`) or nanoseconds (`*_ns`); error codes are referenced by
 name (`TimeoutExceeded`, `RetriesExceeded`, `CircuitBreakerOpen`, ...).
 Listeners, delay functions, budgets, and custom error codes stay in code —
-attach them with builders after loading. Run `zig build example-config` for a
-working example; it reads its chain from `examples/policies.json` and accepts a
+attach them with builders after loading. Run `cd examples && zig build 17-config`
+for a working example; it reads its chain from `policies.json` and accepts a
 custom path after `--`.
 
 ## Design decisions

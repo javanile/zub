@@ -8,10 +8,10 @@ repository: https://github.com/floooh/sokol-zig
 keywords:
   - crossplatform
   - sokol
-date: 2026-12-14
+date: 2026-12-19
 category: game-development
-updated_at: 2026-12-14T16:34:29+00:00
-last_sync: 2026-12-14T16:34:29Z
+updated_at: 2026-12-19T09:00:47+00:00
+last_sync: 2026-12-19T09:00:47Z
 package_kind: hybrid
 has_library: true
 has_binary: true
