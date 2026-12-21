@@ -24,15 +24,15 @@ keywords:
   - vulkan
   - wasm
   - widgets
-date: 2026-11-28
+date: 2026-12-19
 category: embedded
-updated_at: 2026-11-28T09:12:26+00:00
-last_sync: 2026-11-28T09:12:26Z
+updated_at: 2026-12-19T02:37:29+00:00
+last_sync: 2026-12-19T02:37:29Z
 package_kind: hybrid
 has_library: true
 has_binary: true
 has_distributable_binary: true
-binary_count: 19
+binary_count: 21
 distributable_binary_count: 1
 multiple_binaries: true
 is_sponsor: false
@@ -80,7 +80,7 @@ and Windows.
   translations, accessibility (VoiceOver, UI Automation, AT-SPI), audio
   and video playback, microphone and camera, HTTP and JSON, web views,
   drag and drop, file dialogs, settings, tray icons and notifications.
-- **Next:** sensors, location, Android. See
+- **Next:** location on Linux and Windows, Android. See
   [ROADMAP.md](ROADMAP.md) and [ROADMAP-QT.md](ROADMAP-QT.md) (the gaps
   to Qt Quick).
 

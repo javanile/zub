@@ -10,9 +10,9 @@ keywords:
   - license-dongle
   - software-licensing
   - usb-dongle
-date: 2026-10-29
-updated_at: 2026-10-29T11:56:32+00:00
-last_sync: 2026-10-29T11:56:32Z
+date: 2026-12-21
+updated_at: 2026-12-21T08:54:41+00:00
+last_sync: 2026-12-21T08:54:41Z
 package_kind: library
 has_library: true
 has_binary: false
@@ -208,6 +208,17 @@ coefficients = dongle.AppDecrypt(blobShippedWithYourInstaller);
 Encrypt the constants, tables, thresholds or key material your application cannot compute. Ship them encrypted. Decrypt them through the dongle at
 run time. Then removing the check does not unlock the feature — it removes the
 feature's input.
+
+## Writing to a Dongle at a Customer's Site
+
+Your licence server can write to a dongle plugged into a customer's machine while
+your write-auth key stays on the server. The server opens the dongle with
+`licd_open_relayed` and writes as it would locally; your application passes each
+message to the dongle with `licd_relay_forward` and sends the reply back. The
+session is encrypted between your server and the dongle, so your application
+needs no key and cannot change what is written. The `remote_write` samples show
+both halves; [`samples/python/remote_write.py`](samples/python/remote_write.py)
+runs them over HTTP.
 
 ## Trust root
 

@@ -11,10 +11,10 @@ keywords:
   - linux
   - networking
   - tools
-date: 2026-11-24
+date: 2026-12-16
 category: systems
-updated_at: 2026-11-24T19:17:11+00:00
-last_sync: 2026-11-24T19:17:11Z
+updated_at: 2026-12-16T11:52:35+00:00
+last_sync: 2026-12-16T11:52:35Z
 package_kind: hybrid
 has_library: true
 has_binary: true

@@ -9,10 +9,10 @@ keywords:
   - c
   - crypto
   - cryptography
-date: 2026-12-16
+date: 2026-12-21
 category: systems
-updated_at: 2026-12-16T12:08:21+00:00
-last_sync: 2026-12-16T12:08:21Z
+updated_at: 2026-12-21T17:58:07+00:00
+last_sync: 2026-12-21T17:58:07Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -35,7 +35,7 @@ permalink: /packages/jedisct1/libsodium/
 
 Sodium is an easy-to-use software library that provides a wide range of cryptographic operations including encryption, decryption, digital signatures, and secure password hashing.
 
-It is a portable, cross-compilable, installable, and packageable fork of [NaCl](http://nacl.cr.yp.to/). While maintaining API compatibility, libsodium extends functionality to improve usability and simplify the development of secure applications.
+It is a portable, cross-compilable, installable, and packageable fork of [NaCl](http://nacl.cr.yp.to/) that extends functionality to improve usability and simplify the development of secure applications.
 
 ---
 
