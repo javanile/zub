@@ -11,9 +11,9 @@ keywords:
   - nats-jetstream
   - nats-streaming
   - zio
-date: 2026-08-19
-updated_at: 2026-08-19T12:34:59+00:00
-last_sync: 2026-08-19T12:34:59Z
+date: 2026-12-07
+updated_at: 2026-12-07T20:50:34+00:00
+last_sync: 2026-12-07T20:50:34Z
 package_kind: hybrid
 has_library: true
 has_binary: true

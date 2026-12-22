@@ -8,12 +8,13 @@ repository: https://github.com/mikastiv/vk-kickstart
 keywords:
   - helpers-library
   - initialization
+  - vk-bootstrap
   - vulkan
   - vulkan-library
-date: 2026-06-04
+date: 2026-12-09
 category: game-development
-updated_at: 2026-06-04T14:52:37+00:00
-last_sync: 2026-06-04T14:52:37Z
+updated_at: 2026-12-09T14:41:53+00:00
+last_sync: 2026-12-09T14:41:53Z
 package_kind: library
 has_library: true
 has_binary: false

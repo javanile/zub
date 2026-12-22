@@ -11,10 +11,10 @@ keywords:
   - minisign2
   - post-quantum-cryptography
   - signatures
-date: 2026-12-05
+date: 2026-12-15
 category: systems
-updated_at: 2026-12-05T17:17:29+00:00
-last_sync: 2026-12-05T17:17:29Z
+updated_at: 2026-12-15T16:53:43+00:00
+last_sync: 2026-12-15T16:53:43Z
 package_kind: hybrid
 has_library: true
 has_binary: true

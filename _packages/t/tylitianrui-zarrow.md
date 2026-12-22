@@ -12,10 +12,10 @@ keywords:
   - columnar-format
   - serialization
   - zarrow
-date: 2026-11-07
+date: 2026-12-08
 category: data-formats
-updated_at: 2026-11-07T14:45:44+00:00
-last_sync: 2026-11-07T14:45:44Z
+updated_at: 2026-12-08T10:14:06+00:00
+last_sync: 2026-12-08T10:14:06Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -107,27 +107,26 @@ The project favors correctness, explicit ownership, interop testing, and spec-al
 pin `0.17.0-dev.2267+48abf1a34` (nightly from 2026-09-22); Zig 0.17 has not
 yet had a stable release.
 
-Because Zig has frequent breaking changes between compiler versions, `zarrow` maintains versioned tags that encode both:
+Because Zig introduces breaking changes between compiler versions, `zarrow` uses release tags in the `zig<major>.<minor>-v<zarrow-version>` format:
 
-- `v<zarrow-version>` = zarrow release version
 - `zig0.16` = Zig compiler major/minor compatibility target
+- `v<zarrow-version>` = zarrow release version
 
-For example, `v0.0.2-zig0.16` means:
+For example, `zig0.16-v0.0.1` means:
 
-- zarrow release version `0.0.2`
 - Zig compatibility target `0.16.x`
+- zarrow release version `0.0.1`
 
-Recommended tag mapping:
+Recommended branch and tag mapping:
 
-| Zig version | Use tag |
-| --- | --- |
-| `0.17.0-dev.2267+48abf1a34` | `master` (development) |
-| `0.16.x` | `v<zarrow-version>-zig0.16` |
-| `0.15.x` | `v<zarrow-version>-zig0.15` |
-| `0.14.x` | `v<zarrow-version>-zig0.14` |
-| `0.13.x` | `v<zarrow-version>-zig0.13` |
+| Zig version | Branch | Tags |
+| --- | --- | --- |
+| `0.17.0-dev` | `master` (development) | — |
+| `0.17.x` | `release/zig-0.17` | — |
+| `0.16.x` | `release/zig-0.16` | <ul><li>`zig0.16-v0.0.1`</li></ul>  |
+| `0.15.x` | `release/zig-0.15` | <ul><li>`zig0.15-v0.0.1`</li></ul>  |
 
-If you are using older Zig versions, use the matching `-zig0.xx` tag instead of `master`.
+If you are using an older Zig version, use a release tag with the matching Zig prefix instead of `master`.
 
 IPC streams use Zig's `std.Io.Reader` and `std.Io.Writer` interfaces; see
 [`examples/ipc_stream.zig`](examples/ipc_stream.zig). For IPC files, pass a
@@ -143,10 +142,12 @@ Add `zarrow` to your Zig project:
 zig fetch --save "git+https://github.com/tylitianrui/zarrow#master"
 ```
 
-For release-pinned usage, prefer a release tag:
+For release-pinned usage, prefer a release tag that matches your Zig version.
+
+For example, `zig0.16-v0.0.1` pins zarrow `0.0.1` for Zig `0.16.x`:
 
 ```sh
-zig fetch --save "git+https://github.com/tylitianrui/zarrow#v<zarrow-version>-zig0.16"
+zig fetch --save "git+https://github.com/tylitianrui/zarrow#zig0.16-v0.0.1"
 ```
 
 Then wire the module in your `build.zig`:

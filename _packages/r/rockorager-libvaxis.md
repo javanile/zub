@@ -7,10 +7,10 @@ author_github: rockorager
 repository: https://github.com/rockorager/libvaxis
 keywords:
   - tui
-date: 2026-12-16
+date: 2026-12-22
 category: tooling
-updated_at: 2026-12-16T14:44:46+00:00
-last_sync: 2026-12-16T14:44:46Z
+updated_at: 2026-12-22T05:25:38+00:00
+last_sync: 2026-12-22T05:25:38Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -480,6 +480,38 @@ _ = try decoder.decodeFrame(dst, work) orelse return error.NoFrames;
 
 const img = try vx.transmitImage(alloc, tty.writer(), pixels, @intCast(config.width), @intCast(config.height), .rgba);
 ```
+
+Terminals evict images when their storage is full. To send images when they
+first show, and again after an eviction, reserve an id for each one:
+
+```zig
+const id = try vx.reserveImageId(alloc);
+
+// After drawing cells that show the image
+for (vx.missingImages()) |missing| {
+    const png = pngs.get(missing) orelse continue;
+    _ = try vx.transmit(alloc, tty.writer(), .{ .bytes = png.bytes }, .{
+        .format = .png,
+        .width = png.width,
+        .height = png.height,
+        .id = missing,
+        .batch = true,
+    });
+}
+try vx.render(tty.writer());
+
+// In the event loop
+.graphics_reply => |reply| if (vx.handleGraphicsReply(reply)) {
+    // Draw a new frame
+},
+
+// Once the app is done with the image
+vx.freeImage(tty.writer(), id);
+vx.releaseImageId(id);
+```
+
+The terminal reports an eviction only when a render places the image. Images in
+unchanged cells aren't placed again until `queueRefresh`.
 
 ## C library
 
