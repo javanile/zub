@@ -18,10 +18,10 @@ keywords:
   - zstd-zig-bindings
   - zstd-zig-compression
   - zstd-zig-implementation
-date: 2026-11-14
+date: 2026-12-11
 category: systems
-updated_at: 2026-11-14T07:29:58+00:00
-last_sync: 2026-11-14T07:29:58Z
+updated_at: 2026-12-11T09:04:57+00:00
+last_sync: 2026-12-11T09:04:57Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -40,7 +40,7 @@ permalink: /packages/muhammad-fiaz/zstd.zig/
 # zstd.zig
 
 <a href="https://muhammad-fiaz.github.io/zstd.zig/"><img src="https://img.shields.io/badge/docs-muhammad--fiaz.github.io-blue" alt="Documentation"></a>
-<a href="https://ziglang.org/"><img src="https://img.shields.io/badge/Zig-0.17.0-orange.svg?logo=zig" alt="Zig Version"></a>
+<a href="https://ziglang.org/"><img src="https://img.shields.io/badge/Zig-0.17.1-orange.svg?logo=zig" alt="Zig Version"></a>
 <a href="https://github.com/muhammad-fiaz/zstd.zig"><img src="https://img.shields.io/github/stars/muhammad-fiaz/zstd.zig" alt="GitHub stars"></a>
 <a href="https://github.com/muhammad-fiaz/zstd.zig/issues"><img src="https://img.shields.io/github/issues/muhammad-fiaz/zstd.zig" alt="GitHub issues"></a>
 <a href="https://github.com/muhammad-fiaz/zstd.zig/pulls"><img src="https://img.shields.io/github/issues-pr/muhammad-fiaz/zstd.zig" alt="GitHub pull requests"></a>
@@ -48,9 +48,8 @@ permalink: /packages/muhammad-fiaz/zstd.zig/
 <a href="https://github.com/muhammad-fiaz/zstd.zig/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License"></a>
 <img src="https://img.shields.io/badge/platforms-linux%20%7C%20windows%20%7C%20macos-blue" alt="Supported Platforms">
 <a href="https://github.com/muhammad-fiaz/zstd.zig/releases/latest"><img src="https://img.shields.io/github/v/release/muhammad-fiaz/zstd.zig?label=Latest%20Release&style=flat-square" alt="Latest Release"></a>
-<a href="https://pay.muhammadfiaz.com"><img src="https://img.shields.io/badge/Sponsor-pay.muhammadfiaz.com-ff69b4?style=flat&logo=heart" alt="Sponsor"></a>
-<a href="https://github.com/sponsors/muhammad-fiaz"><img src="https://img.shields.io/badge/Sponsor-GitHub-pink?style=social&logo=github" alt="GitHub Sponsors"></a>
 <a href="https://hits.sh/muhammad-fiaz/zstd.zig/"><img src="https://hits.sh/muhammad-fiaz/zstd.zig.svg?label=Visitors&extraCount=0&color=green" alt="Repo Visitors"></a>
+<a href="https://github.com/sponsors/muhammad-fiaz"><img src="https://img.shields.io/badge/GitHub%20Sponsors-Sponsor-181717?logo=github" alt="GitHub Sponsors"></a>
 
 <p><em>Fast, native Zstandard compression for Zig.</em></p>
 
@@ -61,7 +60,7 @@ permalink: /packages/muhammad-fiaz/zstd.zig/
 
 </div>
 
-`zstd.zig` is a complete, native Zig implementation of the [Zstandard](https://facebook.github.io/zstd/) compressed-data format (RFC 8878) targeting **Zig 0.17.0**, built entirely from scratch in pure Zig. No C bindings, no libc, and no external dependencies.
+`zstd.zig` is a complete, native Zig implementation of the [Zstandard](https://facebook.github.io/zstd/) compressed-data format (RFC 8878) targeting **Zig 0.17.1**, built entirely from scratch in pure Zig. No C bindings, no libc, and no external dependencies.
 
 > [!TIP]
 > If you build with zstd.zig, make sure to give it a star!
@@ -99,11 +98,11 @@ permalink: /packages/muhammad-fiaz/zstd.zig/
 | **All 9 Strategies** | Complete implementation of all match strategies from `fast` to `btultra2` |
 | **Long-Distance Matching** | Gear hash LDM match finder for finding matches across large windows |
 | **Frame Inspection** | `isFrame()`, `getFrameHeader()`, `getFrameContentSize()`, `findFrameCompressedSize()` |
-| **Legacy Format Support** | Full decoding of v0.1 to v0.5 frames; clean detection and refusal of v0.6 and v0.7 |
+| **Legacy Format Support** | Full decoding of v0.1 to v0.7 frames, with version detection and per-version dispatch |
 | **Skippable Frames** | RFC 8878 skippable frame generation, detection, and skipping |
 | **Checksum Verification** | xxHash-64 content checksum verification |
 | **Window Size Limits** | Configurable `maxWindowSize` for decompression protection |
-| **Zero Dependencies** | Pure native Zig targeting Zig 0.17.0 |
+| **Zero Dependencies** | Pure native Zig targeting Zig 0.17.1 |
 
 </details>
 
@@ -118,7 +117,7 @@ permalink: /packages/muhammad-fiaz/zstd.zig/
 
 | Requirement | Version | Notes |
 |---|---|---|
-| **Zig** | **0.17.0** (required) | Download from [ziglang.org](https://ziglang.org/download/). Zig 0.16.0 is not supported in v0.0.5+; use v0.0.3 for Zig 0.16.x. |
+| **Zig** | **0.17.1** (required) | Download from [ziglang.org](https://ziglang.org/download/). Zig 0.16.0 is not supported in v0.0.6+; use v0.0.3 for Zig 0.16.x. |
 | **Operating System** | Windows 10+, Linux, macOS | Cross-platform support |
 
 ---
@@ -157,14 +156,14 @@ zig build -Dtarget=x86-windows
 
 ## Installation
 
-### Method 1: Zig Fetch (Recommended) - Latest Release (Zig 0.17.0)
+### Method 1: Zig Fetch (Recommended) - Latest Release (Zig 0.17.1)
 
 ```bash
-zig fetch --save https://github.com/muhammad-fiaz/zstd.zig/archive/refs/tags/0.0.5.tar.gz
+zig fetch --save https://github.com/muhammad-fiaz/zstd.zig/archive/refs/tags/0.0.6.tar.gz
 ```
 
 > [!NOTE]
-> `zstd.zig` v0.0.5+ exclusively targets **Zig 0.17.0** (using new `std.Io` APIs and language builtins). **Zig 0.16.0 is not supported** in this release. If your project is on Zig 0.16.0, use the previous stable release `v0.0.3`:
+> `zstd.zig` v0.0.6+ exclusively targets **Zig 0.17.1** (using new `std.Io` APIs and language builtins). **Zig 0.16.0 is not supported** in this release. If your project is on Zig 0.16.0, use the previous stable release `v0.0.3`:
 >
 > ```bash
 > zig fetch --save https://github.com/muhammad-fiaz/zstd.zig/archive/refs/tags/0.0.3.tar.gz
@@ -183,8 +182,8 @@ const target = b.standardTargetOptions(.{});
 const optimize = b.standardOptimizeOption(.{});
 
 const zstd_dep = b.dependency("zstd", .{
-    .target = target,
-    .optimize = optimize,
+ .target = target,
+ .optimize = optimize,
 });
 exe.root_module.addImport("zstd", zstd_dep.module("zstd"));
 ```
@@ -211,15 +210,15 @@ defer allocator.free(decompressed);
 
 ```zig
 const compressed = try zstd.compressWithOptions(allocator, data, .{
-    .level = 9,
-    .strategy = .btlazy2,
-    .checksum = true,
-    .windowLog = 20,
+ .level = 9,
+ .strategy = .btlazy2,
+ .checksum = true,
+ .windowLog = 20,
 });
 defer allocator.free(compressed);
 
 const decompressed = try zstd.decompressWithOptions(allocator, compressed, .{
-    .maxWindowSize = 10 * 1024 * 1024,
+ .maxWindowSize = 10 * 1024 * 1024,
 });
 defer allocator.free(decompressed);
 ```
@@ -281,8 +280,8 @@ defer dict.deinit();
 
 // Compress with dictionary
 const comp = try zstd.compressWithOptions(allocator, payload, .{
-    .level = 9,
-    .dictionary = &dict,
+ .level = 9,
+ .dictionary = &dict,
 });
 defer allocator.free(comp);
 
@@ -295,11 +294,11 @@ defer allocator.free(restored);
 
 ```zig
 if (zstd.isFrame(data)) {
-    const hdr = try zstd.getFrameHeader(data);
-    std.debug.print("Content size: {d}\n", .{hdr.contentSize});
-    std.debug.print("Window size:  {d}\n", .{hdr.windowSize});
-    std.debug.print("Checksum:     {}\n", .{hdr.checksumFlag});
-    std.debug.print("Dict ID:      {d}\n", .{hdr.dictId});
+ const hdr = try zstd.getFrameHeader(data);
+ std.debug.print("Content size: {d}\n", .{hdr.contentSize});
+ std.debug.print("Window size: {d}\n", .{hdr.windowSize});
+ std.debug.print("Checksum: {}\n", .{hdr.checksumFlag});
+ std.debug.print("Dict ID: {d}\n", .{hdr.dictId});
 }
 ```
 
@@ -389,3 +388,7 @@ MIT License - see [LICENSE](LICENSE) for details.
 ## Author
 
 **Muhammad Fiaz** (https://github.com/muhammad-fiaz)
+
+## Support
+
+If this project helps you, support its development through [GitHub Sponsors](https://github.com/sponsors/muhammad-fiaz).

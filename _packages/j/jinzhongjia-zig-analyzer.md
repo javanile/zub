@@ -11,9 +11,9 @@ keywords:
   - lsp-server
   - zig-language-server
   - zig-lsp
-date: 2026-12-19
-updated_at: 2026-12-19T08:31:04+00:00
-last_sync: 2026-12-19T08:31:04Z
+date: 2026-12-23
+updated_at: 2026-12-23T07:10:34+00:00
+last_sync: 2026-12-23T07:10:34Z
 package_kind: binary
 has_library: false
 has_binary: true
@@ -44,7 +44,7 @@ A language server (LSP) for Zig, built on an incremental query engine. Website: 
 - **Build system integration**: the project model comes from the official build system protocol. Files without `build.zig` use single-file mode.
 - **Navigation**: goto definition / declaration / type definition, find references, document highlight, document and workspace symbols.
 - **Editing**: completion with auto-import and snippets, hover, signature help, inlay hints, and semantic tokens.
-- **Refactoring**: rename and code actions for unused names, parameters, and captures, `var` to `const`, missing switch prongs and struct fields, extracting constants, converting string literals, and organizing imports.
+- **Refactoring**: rename, path updates when files are renamed or moved, and code actions for unused names, parameters, and captures, `var` to `const`, missing switch prongs and struct fields, extracting constants, converting string literals, and organizing imports.
 - **Formatting**: identical to `zig fmt`, for `.zig` and `.zon`.
 - **ZON files**: highlighting, formatting, and error diagnostics in any `.zon` file; outline; completion, goto, and inlay hints for files imported with a result type and for `build.zig.zon`; completion and option descriptions in `zig-analyzer.zon`; a code action that fetches the hash of a dependency URL with `zig fetch`.
 - **Structure**: folding ranges and selection ranges.
@@ -62,7 +62,7 @@ A language server (LSP) for Zig, built on an incremental query engine. Website: 
 | Neovim 0.12+ | Plugin [zig-analyzer.nvim](https://github.com/jinzhongjia/zig-analyzer.nvim), developed in [`editors/nvim`](editors/nvim) |
 | Vim | Plugin [zig-analyzer.vim](https://github.com/jinzhongjia/zig-analyzer.vim), developed in [`editors/vim`](editors/vim), for yegappan/lsp or vim-lsp |
 | Helix | `languages.toml`, see [docs/editors.md](docs/editors.md#helix) |
-| Emacs | Package [zig-analyzer.el](https://github.com/jinzhongjia/zig-analyzer.el), developed in [`editors/emacs`](editors/emacs) (eglot) |
+| Emacs | Package [zig-analyzer.el](https://github.com/jinzhongjia/zig-analyzer.el), developed in [`editors/emacs`](editors/emacs) (Eglot, lsp-mode) |
 | Sublime Text | LSP package, see [docs/editors.md](docs/editors.md#sublime-text) |
 | Kate | Built-in LSP client, see [docs/editors.md](docs/editors.md#kate) |
 | Winc 0.3.798+ | Plugin [zig-analyzer.winc](https://github.com/jinzhongjia/zig-analyzer.winc), developed in [`editors/winc`](editors/winc) |

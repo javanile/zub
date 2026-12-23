@@ -25,16 +25,16 @@ keywords:
   - service-discovery
   - tcp
   - unix-sockets
-date: 2026-11-28
+date: 2026-12-23
 category: embedded
-updated_at: 2026-11-28T11:44:48+00:00
-last_sync: 2026-11-28T11:44:48Z
+updated_at: 2026-12-23T13:40:12+00:00
+last_sync: 2026-12-23T13:40:12Z
 package_kind: hybrid
 has_library: true
 has_binary: true
 has_distributable_binary: true
-binary_count: 22
-distributable_binary_count: 22
+binary_count: 23
+distributable_binary_count: 23
 multiple_binaries: true
 is_sponsor: false
 sync_priority: normal
@@ -166,6 +166,7 @@ zig build cat -- test/topic-a   # read it
 | **Direct data plane** | Subscribers dial publishers. The registry never carries a message. |
 | **Local sockets** | On one host, subscribers reach publishers over a Unix socket; between hosts, over TCP. A failed socket falls back to TCP. |
 | **Procedure** | A name in the same directory, marked as request/reply rather than a stream. One connection per call; a requester dials the responder directly, as a subscriber dials a publisher. |
+| **Receiver** | A name in the same directory that transmitters push to, the reverse of a topic: the receiver grants each transmitter credit, and a transmitter never sends more than it holds. In Zig, C, C++/Qt and Python; see `proposals/receive-transmit.md`. |
 | **Federation** | Registries exchange directories over port 2223, gated by `QNNT_CLUSTER_KEY`. Entries carry their origin and version so merges converge without a coordinator. |
 | **Warm standby** | Every node keeps a mirrored copy of the directory, so registry takeover is ~0.2 s instead of a rebuild. |
 | **Node id** | A random per-process id. Identity for merge rules — never parsed as an address. |
@@ -178,8 +179,10 @@ zig build cat -- test/topic-a   # read it
 - **Callback or queue** delivery; the queue is what the managed-runtime bindings use
 - **Per-topic teardown** — `removePublisher` / `removeSubscriber` stop one topic, node stays up
 - **Request/reply** — `addResponder` + `request`, with a non-blocking `requestBegin` that returns a ticket
-- **Events**: subscriber connected/disconnected, publisher connected/disconnected/stale/resumed
+- **Receive/transmit** — `addReceiver` + `openTransmitter` (C, Qt and Python too; `qnnt-ls --rx`, `qnnt-cat --transmit`/`--receive`, `qnnt-perf --transmit`): many transmitters push TOLD frames to one receiver, paced by the credit it grants, served in turn; or `exclusive`: one holder at a time, higher priority takes over, and silence past a lease raises `lease_expired`; `keep_last` receivers never make a transmitter wait and get the newest values, with skips counted on both sides
+- **Events**: subscriber connected/disconnected, publisher connected/disconnected/stale/resumed, transmitter and receiver attached/detached
 - **Federation** across hosts, any topology, with observed-address substitution
+- **Junction** (`qnnt-junction`, `qnnt-uplink`): sites that cannot reach each other — behind NAT, on cellular, behind a firewall — each dial one public node, which replicates topics and requests between them; every link is a Noise_XX handshake and encrypted records, each site is its key pair, and the junction's key file gives each key its access rules; a node alone on its network needs only `QNNT_JUNCTION` and a key, and `qnnt-ls --routes` shows what goes through one; a microcontroller node can join one instead of a gateway, and be updated through it; receivers and transmitters cross too, a transmitter reaching every receiver of the name; junctions form a tree with `--parent`; `gather` over a glob of procedures, identical requests answered by one call, slow readers dropped by policy rather than holding anyone up (proposals/junction.md)
 - **Registry failover** with a warm directory mirror
 - **Forwardable publisher ports** (`QNNT_PUBLISHER_PORTS`) for firewall and WireGuard setups
 - Realtime options on Linux: `SCHED_FIFO` priority, `mlockall`
@@ -229,6 +232,8 @@ Same core, same wire, same `QNNT_*` variables.
 | subscribe (frames) | `subscribeFrames` | `qnnt_subscribe_frames` | `addSubscriber(…, Frames)` | `subscribe(…, frames=True)` |
 | subscribe (glob) | `subscribePattern` | `qnnt_subscribe_pattern` | `addSubscriberPattern` | `subscribe_pattern` |
 | receive | handler callback | callback or `qnnt_poll` | `messageAvailable` signal | `poll()` / `stream()` |
+| be a receiver | `addReceiver` / `addReceiverQueue` | `qnnt_add_receiver` / `qnnt_add_receiver_queue` | `addReceiver`, `messageReceived` | `receiver`, then `poll()` |
+| transmit | `openTransmitter`, `transmit` | `qnnt_transmitter_open`, `qnnt_transmit` | `QnntTransmitter` | `transmitter`, `transmit` |
 | pack a struct | `told.packTo` | encoder calls | `publishPacked` | `publish_object` |
 | match a topic | `qnnt.topics.globMatch` | `qnnt_topic_matches` | `qnnt_topic_matches` | `topic_matches` |
 | config | `configureFromEnvironment` | `qnnt_configure_from_environment` | `configureFromEnvironment` | automatic |
@@ -267,7 +272,21 @@ qnnt-perf --text 'bus/*'      # text topics; framing is not recorded, so say whi
 qnnt-perf --duration 10 t     # ten seconds, then the summary
 qnnt-perf 'lidar/*' | awk ... # piped: tab-separated records on stdout instead
 
+qnnt-ls --rx                  # receivers, and what each accepts
+qnnt-cat --receive arm/rx     # be a receiver; what it is sent, to stdout
+seq 10 | qnnt-cat --transmit arm/rx         # push to one, a TOLD string per line
+qnnt-perf --transmit arm/rx   # throughput, and how long credit kept it waiting
+
 qnnt-ls 'test/*' | xargs qnnt-cat --text     # they compose
+
+qnnt-junction keygen junction.id              # once; prints the public key
+qnnt-junction --identity junction.id --keys junction.keys     # on a public host, port 2224
+qnnt-uplink keygen site-a.id                  # once per site; its public key goes in junction.keys
+qnnt-uplink --junction j.example.org:2224 --junction-key <hex> --identity site-a.id \
+            --import 'site-b/*' --export 'site-a/*'   # on each site
+QNNT_JUNCTION=j.example.org:2224 QNNT_JUNCTION_KEY=<hex> QNNT_JUNCTION_IDENTITY=node.id \
+  qnnt-cat site-a/counter                     # a node alone: any tool, any binding
+qnnt-ls --routes                              # local, remote, junction-in, junction-out
 ```
 
 Data goes to stdout and notices to stderr, so a redirect carries only payload.
@@ -304,6 +323,12 @@ All optional, all read by `configureFromEnvironment()` — an explicit call, nev
 | `QNNT_LOCAL_SOCKETS` | `1` (default) or `0` — same-host traffic over Unix sockets, remote over TCP |
 | `QNNT_SOCKET_DIR` | Where those sockets go (default `/tmp/qnnt-<uid>`, created `0700`) |
 | `QNNT_COALESCE` | `1` (default) or `0` — a scheduled publisher writes its small messages up to 32 at a time, flushed before it sleeps |
+| `QNNT_KEEP_LAST` | `"glob[=n] ..."` — subscriptions to matching topics take only the newest `n` (default 1) when they fall behind, instead of slowing the publisher; skips arrive as `messages_skipped` events |
+| `QNNT_RING_THRESHOLD` | bytes — a local topic moves to a shared-memory ring at its first message this large, written once and read in place by every local TOLD-frame subscriber; `0` (default) never does, `16384` is the measured crossover |
+| `QNNT_RING` | `1` (default) or `0` — whether this node's subscriptions accept a ring |
+| `QNNT_RING_QUIET_MS` | no message above a quarter of the threshold for this long hands a ring back to sockets (default 60000) |
+| `QNNT_RING_MAX_BYTES` | the largest ring one topic may have (default 64 MiB); a message needing more stays on the socket |
+| `QNNT_NEVER_BLOCK` | `"glob ..."` — publishers of matching topics never wait for a subscriber, and refuse strict ones (`subscription_refused`) |
 
 ## Network topologies
 
@@ -320,6 +345,11 @@ and the shape is entirely `QNNT_PEERS`.
 
 All four are checked across six containers by `docker/federation.sh`, including a real
 partition (`docker network disconnect`) and latency/loss with `tc netem`.
+
+**Receivers federate too.** A transmitter on any host finds a receiver by name and dials
+it directly; the accept contract stays home and arrives in the handshake. The receiver's
+process must listen beyond loopback: one that does not federate itself needs
+`QNNT_BIND_ADDR`, or every remote dial is refused (EXAMPLES.txt §7).
 
 **Through a firewall or NAT.** Federation crosses one easily — one well-known port per
 host. The data plane does not, because publishers bind ephemeral ports nobody can forward.
@@ -342,7 +372,8 @@ inside of a tunnel, or a segment you already trust — `SECURITY.txt`.
 | `examples/ugv/` | A real robot over Socket.IO, with a QML pilot and a watchdog |
 | `examples/zed/` | A depth camera: shared memory, a bridge, a QML viewer |
 | `examples/lidar/` | Two LiDAR protocols behind one topic shape |
-| `examples/federation/` | Every topology, on loopback |
+| `examples/federation/` | Every topology, on loopback, with receivers and a cross-site takeover |
+| `examples/junction/` | Two sites joined only through a junction, and a lone node using it through `QNNT_JUNCTION`: pub/sub, requests both ways, gather, sharing, rules, routes, restarts; `mcu_check.py`, a microcontroller node updated through one; `rx_check.py`, receive/transmit through one; `tree_check.py`, two junctions in a tree |
 | `examples/registry/` | Registry failover, measured |
 | `examples/cpp_logic_test.cpp` | The Qt-free C++ logic, 165 checks |
 
@@ -363,11 +394,16 @@ Full walkthroughs, with the reasoning behind each decision: **`EXAMPLES.txt`**.
 zig build test                      # unit tests, incl. federation merge logic
 zig build cpp-logic                 # C++ logic and cross-language golden frames
 zig build python-demo               # the Python package against the built library
+python3 examples/junction/check.py  # two sites through a junction, after `zig build`
+python3 examples/junction/mcu_check.py  # a microcontroller node updated through one (also `zig build mcu-tools`)
+python3 examples/junction/rx_check.py   # receive/transmit through a junction
+python3 examples/junction/tree_check.py # two junctions in a tree
 
 docker/colima.sh                    # a Linux VM (Docker Desktop's kernel lacks CAN)
 docker/federation.sh                # topologies, partition, across six real hosts
 docker/federation.sh netem          # …with latency and packet loss
 docker/federation.sh ports          # …with a forwardable publisher port range
+docker/federation.sh receive        # …transmitters on five hosts to a receiver on one
 docker/can.sh                       # the CAN gateway mesh on real vcan interfaces
 ```
 
@@ -376,8 +412,13 @@ docker/can.sh                       # the CAN gateway mesh on real vcan interfac
 ## Layout
 
 ```
-lib/          the library: qnnt.zig, federation.zig, topics.zig, env.zig
-lib/proto/    the wire vocabulary (fed-entry lines, URIs, node ids, signed time), free of the OS
+lib/          the library: qnnt.zig, federation.zig, topics.zig, env.zig, ring.zig (the
+              shared-memory ring large local messages move to)
+lib/proto/    the wire vocabulary (fed-entry lines, URIs, node ids, signed time, the stream handshake,
+              the junction's frames and lines), free of the OS
+lib/junction/ the junction's sans-I/O core, its key file and identity files, and the
+              uplink engine a node or qnnt-uplink runs (QNNT_JUNCTION)
+              (lib/proto/noise.zig is the handshake, also free of the OS)
 lib/mcu/      the microcontroller core: a main-loop leaf node, no threads or heap (mcu.zig),
               qnnet, its Zig TCP/IP stack (lib/mcu/net), and live update (lib/mcu/update)
 boards/       firmware board support: MPS2 AN386/AN500 under QEMU, Teensy 4.1
@@ -385,7 +426,8 @@ deps/told/    the TOLD codec, a git submodule
 deps/lwip/    lwIP, a git submodule: the comparison stack for the microcontroller firmware
 src/          the tools: qnnt-ls, qnnt-cat
 tools/        live-update tools: qnnt-image (make and sign slot images), qnnt-flash (send
-              one to a node over the bus); `zig build mcu-tools`
+              one to a node over the bus); `zig build mcu-tools`. qnnt-junction and
+              qnnt-uplink (proposals/junction.md)
 include/      qnnt.h, qnnt_qt.hpp, qnnt_mcu.h (told.h and told.hpp come from deps/told/include)
 python/       the Python package
 examples/     see the table above
