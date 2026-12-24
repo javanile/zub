@@ -1,6 +1,6 @@
 ---
 title: google-cloud-zig
-description: "Google Cloud client libraries for Zig, generated from Google's API definitions. 250+ APIs over REST/JSON, using only the standard library."
+description: "Google Cloud client libraries for Zig, generated from Google's API definitions. 240+ APIs over REST/JSON, using only the standard library."
 license: MIT
 author: sirhco
 author_github: sirhco
@@ -9,15 +9,15 @@ keywords:
   - client-library
   - gcp
   - google-cloud
-date: 2026-12-17
-updated_at: 2026-12-17T01:57:55+00:00
-last_sync: 2026-12-17T01:57:55Z
+date: 2026-12-19
+updated_at: 2026-12-19T18:45:37+00:00
+last_sync: 2026-12-19T18:45:37Z
 package_kind: hybrid
 has_library: true
 has_binary: true
 has_distributable_binary: true
-binary_count: 5
-distributable_binary_count: 5
+binary_count: 6
+distributable_binary_count: 6
 multiple_binaries: true
 is_sponsor: false
 sync_priority: normal
@@ -34,13 +34,15 @@ JSON over `std.http`, and depend only on the Zig standard library.
 This is an early version, and its API may change. It is not an official Google
 product.
 
-It covers 250 Google Cloud APIs: nearly every stable API in Google's
+It covers 244 Google Cloud APIs: nearly every stable API in Google's
 [googleapis](https://github.com/googleapis/googleapis) repository, and 26 that
 Google describes only in
 [discovery documents](https://github.com/googleapis/discovery-artifact-manager),
 such as Cloud Storage, Cloud DNS, Dataflow and Apigee. A module is named after its
 API's package and version, so `google.cloud.kms.v1` is `google_cloud_kms_v1`.
-[`modules.zon`](src/generated/modules.zon) lists them all.
+[`modules.zon`](src/generated/modules.zon) lists them all, and the
+[API documentation](https://sirhco.github.io/google-cloud-zig/) describes every one. `zig build docs`
+builds the same documentation into `zig-out/docs`.
 
 These have been tested against the real APIs. The others compile, but have not
 been tried:
@@ -525,6 +527,12 @@ needs something it does not support.
 
 For an API without proto files, save its discovery document in
 `tools/generator/discoveries/` and list it under `.discoveries`.
+
+## Reporting problems
+
+Open an [issue](https://github.com/sirhco/google-cloud-zig/issues) for a bug or a missing feature. Report a
+security vulnerability privately instead, as [`SECURITY.md`](SECURITY.md) explains.
+[`CHANGELOG.md`](CHANGELOG.md) lists the changes in each version.
 
 ## License
 

@@ -7,9 +7,9 @@ author_github: zillama
 repository: https://github.com/zillama/ggml-zig
 keywords:
   - machine-learning
-date: 2026-04-09
-updated_at: 2026-04-09T09:46:58+00:00
-last_sync: 2026-04-09T09:46:58Z
+date: 2026-09-16
+updated_at: 2026-09-16T19:29:30+00:00
+last_sync: 2026-09-16T19:29:30Z
 package_kind: library
 has_library: true
 has_binary: false
@@ -74,7 +74,7 @@ Fusion support is included for multi-add and attention-adjacent patterns, reduci
 
 ## Requirements
 
-- Zig `0.16.0-dev.3121+d34b868bc` or newer master
+- Zig `0.17.1` or newer
 - Vulkan-capable GPU and driver
 
 ---

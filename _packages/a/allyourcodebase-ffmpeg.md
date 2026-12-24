@@ -7,9 +7,9 @@ author_github: allyourcodebase
 repository: https://github.com/allyourcodebase/ffmpeg
 keywords:
   - ffmpeg
-date: 2026-12-19
-updated_at: 2026-12-19T13:29:17+00:00
-last_sync: 2026-12-19T13:29:17Z
+date: 2026-12-20
+updated_at: 2026-12-20T03:43:06+00:00
+last_sync: 2026-12-20T03:43:06Z
 package_kind: hybrid
 has_library: true
 has_binary: true

@@ -10,10 +10,10 @@ keywords:
   - compression
   - deflate
   - zstd
-date: 2026-11-07
+date: 2026-12-24
 category: systems
-updated_at: 2026-11-07T16:11:13+00:00
-last_sync: 2026-11-07T16:11:13Z
+updated_at: 2026-12-24T03:03:41+00:00
+last_sync: 2026-12-24T03:03:41Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -32,26 +32,35 @@ permalink: /packages/pedronaugusto/warp/
 warp compresses and decompresses DEFLATE in Zig, raw or in RFC 1950 and gzip
 wrappers, Zstandard frames through `warp.zstd` and LZ4 blocks and frames
 through `warp.lz4`, Snappy and S2 blocks and streams through `warp.snappy`, Brotli
-streams through `warp.brotli`, and decodes bzip2
-through `warp.bzip2` and xz and LZMA through `warp.xz` and `warp.lzma`. It
+streams through `warp.brotli`, xz, `.lzma` and raw LZMA/LZMA2 through `warp.xz` and
+`warp.lzma` and GDeflate through `warp.gdeflate`, and decodes bzip2 through `warp.bzip2`
+and GIF's LZW through `warp.lzw`. It
 computes CRC-32, CRC-32C, Adler-32, bzip2's CRC-32 and xz's CRC-64. Whole-buffer and streaming calls use caller memory
 and allocate nothing after initialization, except Brotli encoding, which allocates
 as the reference does for a stream other than one its encoder wrote before, and from
 quality 4 the block splitter's working sets in each meta-block. Checksum dispatch selects
 a kernel supported by the CPU.
 
-W5 performance work remains in progress. Correctness and deterministic
-corpus sizes are checked in CI; measurements are reported separately.
+Correctness and deterministic corpus sizes are checked in CI; measurements are
+reported separately.
 
 ## Install
 
-Requires Zig 0.17.0. Fetch with `zig fetch --save
+Requires Zig 0.17.1. Fetch with `zig fetch --save
 git+https://github.com/pedronaugusto/warp`, then obtain the `warp` module through
-`b.dependency` and add it to your executable's imports. warp has no dependencies.
+`b.dependency` and add it to your executable's imports. It depends on
+[aegis](https://github.com/pedronaugusto/aegis) and
+[ladar](https://github.com/pedronaugusto/ladar), which the fetch brings with it.
 It is one module: what a program does not call is not compiled, so a program that
 only checksums carries no codec.
 The codecs build for every target, wasm32-freestanding included. CPU detection
 reads the instructions available; parallel calls take `std.Io` for their workers.
+
+## Stability
+
+warp is 0.x and tracks Zig 0.17.x. A breaking change comes only in a minor release
+(0.5 to 0.6), with a CHANGELOG entry saying what changed and what to write instead; a
+patch release never breaks.
 
 ## Usage
 
@@ -139,6 +148,7 @@ has 16 bytes left and the output `inflate_margin` (274: the longest match and on
 more store); a careful loop with every bound checked takes the rest, so an output
 of exactly the decoded size works, and `inflate_margin` more bytes only lets the
 fast loop run to the end.
+
 Near the end of the input the bit buffer is filled with zero bytes that are not
 there; a stream that consumes one of them is `error.Truncated`, the same answer
 for every cut of a valid stream.
@@ -174,7 +184,8 @@ one table load and one add to the bit buffer. The same input, options and
 dictionary always give the same bytes.
 
 **Checksums.** Each checksum has kernels for the instructions it can use and picks
-one per process, on first use, from what the CPU reports (`warp.kernels()` says
+one per process, on first use, from what the CPU reports through
+[ladar](https://github.com/pedronaugusto/ladar) (`warp.kernels()` says
 which). CRC-32 and CRC-32C fold 16-byte lanes forward with carry-less multiplies,
 twelve lanes at a time with PMULL on AArch64 (joined with EOR3 where the CPU has
 SHA3) and with PCLMULQDQ or VPCLMULQDQ on x86-64, then finish with the CRC32
@@ -218,6 +229,9 @@ as an aegis count of bits (DEFLATE) or bytes (zstd).
 
 `Inflate.decode` and `Deflate.write`, `flush`, and `finish` resume at any input
 or output byte. `Inflate.Reader` and `Deflate.Writer` adapt them to `std.Io`.
+`Inflate.Contiguous` decodes into one output the caller owns, which is the
+stream's history: no window, and each `decode(in, limit)` writes at most `limit`
+bytes and returns, so a long stream decodes in bounded steps.
 Window sizes are 8-15 bits; resets may keep history for context takeover.
 `Deflate.Options.max_level = 12` reserves the storage needed to change from a
 lower level to a near-optimal one. `Compressor.Options.passes` and
@@ -266,7 +280,8 @@ the reader).
 
 ### C and build integration
 
-`zig build -Dc-abi=true` also builds `libz.a`. The stream ABI supports raw,
+`zig build` also builds `libz.a`, and a consumer build takes it as
+`dependency.artifact("z")`. The stream ABI supports raw,
 RFC 1950, gzip and automatic decoding, caller allocation callbacks, dictionaries,
 flushes, level changes, resets, state copies, gzip headers, full-flush recovery,
 convenience calls, state introspection, retained-history resets and checksums. C callers supply the stream ABI declarations; this package
@@ -310,9 +325,10 @@ without decompressing them. `writeSkippable` writes an application payload.
 chunks. `pledged_size` writes and checks a known content size; a mismatch is
 `SizeMismatch`. `Compress.Writer` wraps an existing compressor and output
 writer. `Decompress.decode` is resumable at every input and output byte;
-its window holds the declared history plus one decoded block. Call
-`Decompress.finish` at end of input to check truncation. `Decompress.Reader`
-uses the same decoder, reserving 4 KiB of its buffer for reader buffering.
+its window holds the declared history plus one decoded block, and with room for
+a second block it never moves its history. Call `Decompress.finish` at end of input to
+check truncation. `Decompress.Reader` uses the same decoder, reserving 4 KiB of
+its buffer for reader buffering.
 
 `Tuning.long_distance` adds sparse matching over a larger retained window
 (128 MiB by default); `window_log` sets its limit. Whole-buffer and streaming
@@ -360,11 +376,13 @@ the fast levels to about 320 KiB at 10-12); `initBuffer` uses caller memory of
 `memory(options)` bytes; calls allocate and clear nothing.
 
 `compressBlock(in, out, .{ .history = h })` writes one block; `h` is `.none`,
-`.dictionary` (the one given at `init`, indexed once), `.previous` (the last
-block, still in place: lz4's `_continue`, as one prefix when it lies just
-before `in`) or `.bytes` (any bytes before the block). `blockBound(len)`
-reserves enough output. `compressBlockDestSize` fills a budget instead and
-says how much input it took. `compress(in, out, frame)` writes a frame:
+`.dictionary` (the one given at `init`, indexed once), `.previous` (the input
+the last block took, still in place: lz4's `_continue`, as one prefix when it
+lies just before `in`) or `.bytes` (any bytes before the block).
+`blockBound(len)` reserves enough output. A block refused with `OutputTooSmall`
+can be given again with more room, or stored as it is by the caller: the next
+block's `.previous` is right after either. `compressBlockDestSize` fills a
+budget instead and says how much input it took. `compress(in, out, frame)` writes a frame:
 `Frame` selects 64 KiB to 4 MiB blocks, linked or independent, block and
 content checksums, the content size, a dictionary ID, or the legacy format
 `lz4 -l` writes; `bound(len, frame)` reserves its output. The defaults are
@@ -583,12 +601,32 @@ answers where to start for an offset: start a `Decompress` there with
 existing stream, as S2's `IndexStream`. `snappy-bench` measures blocks,
 streams, workers and seeks.
 
+### GIF's LZW
+
+`warp.lzw` decodes LZW as GIF codes it: codes least significant bit first,
+from a literal width of 0 to 8 (GIF's minimum code size), with clear and end
+codes, growing to 12 bits. What Wuffs's decoder (0.4.0-alpha.12, `std/lzw`)
+accepts, warp accepts, reading the same bytes and writing the same output,
+and what it refuses, warp refuses: a code past the one the table adds next
+(`InvalidStream`, `bad_code`), or an input that ends before the end code
+(`Truncated`); `Diagnostic` gives the byte and the output written before.
+A full table is kept until a clear, as GIF encoders that defer clears need.
+
+`warp.lzw.decompress(in, out, .{ .literal_width = w })` decodes one stream
+through its end code into `out` and returns the bytes it read (through the
+end code's byte; a GIF's sub-block bytes after it are the caller's) and
+wrote. `Decompress` is resumable: `decode(in, out)` takes input and gives
+output in pieces of any size, so a GIF decoder hands it each sub-block's
+bytes as it reads them, and `finish` refuses a stream cut short. Its state
+is fixed (about 28 KiB) and it allocates nothing. TIFF's and compress(1)'s
+variants are not decoded.
+
 ## Scope
 
 Raw DEFLATE, the RFC 1950 wrapper, gzip, Zstandard and LZ4 compression and decompression;
 Snappy and S2 blocks and streams, compression and decompression;
 Brotli compression and decompression; GDeflate compression and decompression on the CPU;
-bzip2 decompression; xz, `.lzma` and raw LZMA/LZMA2 compression and decompression;
+bzip2 decompression; GIF's LZW decompression; xz, `.lzma` and raw LZMA/LZMA2 compression and decompression;
 checksums, streaming adapters, dictionaries, indexes, parallel codecs, BGZF,
 Deflate64 decoding, a C stream ABI and build-time compressed assets. RFC 1950
 specifies a DEFLATE payload with a header, optional preset dictionary ID and
@@ -604,9 +642,11 @@ behave the same.
 
 ## Built with
 
-- [Zig](https://ziglang.org) 0.17.0 and its standard library; nothing is linked.
+- [Zig](https://ziglang.org) 0.17.1 and its standard library; nothing is linked.
 - [aegis](https://github.com/pedronaugusto/aegis): the sizes and offsets the API takes
   and gives.
+- [ladar](https://github.com/pedronaugusto/ladar): which instruction-set extensions
+  the CPU has, for the checksum kernels.
 - [bay](https://github.com/pedronaugusto/bay) runs warp's development.
   [preflight](https://github.com/pedronaugusto/preflight) (the source checks, the
   tests and CI) and [shakedown](https://github.com/pedronaugusto/shakedown) (the
@@ -635,7 +675,8 @@ ThreadSanitizer).
 all levels against the captured size limits, summed separately for each corpus.
 The gate has no single-input bound; for the captured inputs it also prints, per
 level, the median, 99th percentile and worst of each input's size over the size
-recorded for it.
+recorded for it. Each level of each corpus is measured as its own concurrent task,
+as many at a time as the job has cores (`PREFLIGHT_JOBS` where it is held to fewer).
 
 `bay bench` times every row in ReleaseFast through shakedown, one JSONL line per row (`family/workload/variant`):
 decode, the three checksums, compress, setup, stream-decode, stream-compress, websocket, parallel and speculative in

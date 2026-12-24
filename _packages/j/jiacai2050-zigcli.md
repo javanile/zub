@@ -9,10 +9,10 @@ keywords:
   - cli
   - lines-of-code
   - tree
-date: 2026-10-09
+date: 2026-12-14
 category: tooling
-updated_at: 2026-10-09T08:43:30+00:00
-last_sync: 2026-10-09T08:43:30Z
+updated_at: 2026-12-14T13:50:18+00:00
+last_sync: 2026-12-14T13:50:18Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -28,7 +28,7 @@ permalink: /packages/jiacai2050/zigcli/
 
 #+TITLE: Introduction
 #+DATE: 2023-10-21T12:09:48+0800
-#+LASTMOD: 2026-10-09T16:42:45+0800
+#+LASTMOD: 2026-12-20T13:17:01+0800
 #+TYPE: docs
 #+author: Jiacai Liu
 
@@ -81,7 +81,7 @@ const pt = zigcli.pretty_table;
 #+end_src
 
 Generated API documentation for the exported packages is available at
-[[https://zigcli.liujiacai.net/apidocs/][apidocs]].
+[[https://jiacai2050.github.io/zigcli/apidocs/][apidocs]].
 
 * Programs
 
