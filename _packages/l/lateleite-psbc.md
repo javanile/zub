@@ -11,9 +11,9 @@ keywords:
   - homebrew
   - mesa3d
   - ps4
-date: 2026-09-13
-updated_at: 2026-09-13T02:11:33+00:00
-last_sync: 2026-09-13T02:11:33Z
+date: 2026-12-15
+updated_at: 2026-12-15T23:06:07+00:00
+last_sync: 2026-12-15T23:06:07Z
 package_kind: hybrid
 has_library: true
 has_binary: true

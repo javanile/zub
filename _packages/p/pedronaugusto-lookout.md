@@ -8,10 +8,10 @@ repository: https://github.com/pedronaugusto/lookout
 keywords:
   - file-watcher
   - filesystem
-date: 2026-11-21
+date: 2026-11-27
 category: systems
-updated_at: 2026-11-21T20:13:37+00:00
-last_sync: 2026-11-21T20:13:37Z
+updated_at: 2026-11-27T11:29:13+00:00
+last_sync: 2026-11-27T11:29:13Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -36,7 +36,7 @@ and directory where supported; sweep parses and composes normalized filters.
 
 ## Install
 
-Requires Zig 0.17.0. Fetch with `zig fetch --save
+Requires Zig 0.17.1. Fetch with `zig fetch --save
 git+https://github.com/pedronaugusto/lookout`, then obtain the `lookout` module through
 `b.dependency` and add it to your executable's imports. Forward your target and optimize
 settings.
@@ -78,11 +78,8 @@ for (try watcher.poll(io, one_second)) |event| {
 always holds, and the reasons behind the decisions. What follows is what a user
 of the API needs to know.
 
-The watcher module uses Zig's standard library and three packages of the same family,
-[aegis](https://github.com/pedronaugusto/aegis) for typed ids, byte counts, limits and
-the lock beside the data the system's delivery thread shares,
-[airlock](https://github.com/pedronaugusto/airlock) for the baseline file and
-[sweep](https://github.com/pedronaugusto/sweep) for filter patterns. A watcher keeps
+The watcher module uses Zig's standard library and five packages, listed under
+[Built with](#built-with). A watcher keeps
 the allocator it is made with for watches, paths and event storage, and keeps no
 `std.Io`: `add`, `remove`, `refilter`, `poll` and `deinit` each take the `io` they go
 through. A returned event slice and its paths belong to the watcher until the next poll or
@@ -98,7 +95,10 @@ in a `.gitignore` line: `*`, `?` and brackets within a component, `**` as a whol
 component across components, `\` escapes (a separator on Windows), and a pattern
 with no separator matching a name at any depth. A pattern git refuses is
 `InvalidPattern`. Each path is matched against all of a watch's patterns in one
-pass over it, compared as the file system compares names. Excluded directories are
+pass over it, compared as the file system compares names. A filter can also read the
+ignore files under the watch (`ignore_files`, `.gitignore` by default) as git reads them,
+negation, directory-only lines and precedence included; an event naming one, or an
+`overflow`, refilters the watch, and one that cannot be read is listed by `unreadIgnoreFiles`. Excluded directories are
 pruned where the backend supports it; other backends discard their events.
 
 Every change within a watch's scope and filters made after `add` returns is reported, subject to coalescing.
@@ -126,13 +126,23 @@ Their spans are `std.Io.Duration`s, kept to the millisecond and rounded up.
 `latency` combines events collected together. `settle` waits for modified file
 contents to stop changing. `debounce` holds ordinary changes until the path is quiet
 and reports the last kind; it takes precedence over the other windows. Overflow and
-unwatched notices bypass these waits. A seeded `Baseline` can diff the current tree
-after an overflow. A baseline does not follow symbolic links, so for a watch with
+unwatched notices bypass these waits.
+
+A path the system will not have read does not fail `poll`, and every other watch goes
+on. One that is gone, or not the process's to read, is reported `unwatched` once,
+against its own watch, and `Event.refusal` says why: a path that is gone, one that
+may not be read, or the user's watch limit on Linux, among others. At a watch's root that is the end of the watch, and it does not
+start again when the path is readable: `remove` it, then `add` the path. A refusal that
+passes (no descriptor left, no memory, a read that failed) ends nothing: it is an
+`overflow` of its watch, and a later `poll` looks again.
+
+A seeded `Baseline` can diff the current tree after an overflow. A baseline does not follow symbolic links, so for a watch with
 `follow_symlinks` it answers for the tree itself and not for what lies below its links.
 `save(io, filename, .{})` atomically replaces a versioned, SHA-256 checksummed file;
 `Baseline.load(gpa, io, filename, root, options)` restores it on every backend, and
 `diff(io)` answers what changed since the last run with one walk.
-Keep the file outside the watched tree. Corrupt files return `InvalidBaseline`,
+Keep the file outside the watched tree. A tree whose file would be past the 256 MiB
+`load` reads is not saved: `BaselineTooLarge`. Corrupt files return `InvalidBaseline`,
 old versions `UnsupportedBaselineVersion`, and mismatched platform, root, scope,
 budget or patterns `ForeignBaseline`. Predicate filters return
 `UnsupportedBaselineFilter`: executable predicates cannot be stored. `save` writes
@@ -158,18 +168,18 @@ stopped or has an unwatched hole. Null means look at everything. `sync(io, dir,
 timeout)` makes the answer reach a change made just before the question: it writes a
 file of the watcher's own in `dir`, a directory the watch reports, and waits for
 `poll` to hand out its creation and removal, as git's daemon does with its cookies;
-the file is never handed out. These three, like `wake`, may be called from any thread;
+the file is never handed out. A change that `settle` or `debounce` still holds back is in
+the answer too. These three, like `wake`, may be called from any thread;
 `sync` needs another thread polling.
 Each change carries its `target`, file or directory, from the listing that saw it, so a
 removed directory is known for one without a `stat`.
 
 `poll` takes a `std.Io.Timeout` and is a `std.Io` cancellation point. Cancellation preserves
-gathered events for a later poll. Every backend waits through reactor, so a cancellation
-ends a blocked `poll` on every backend but Windows, where the completion port is waited on
-by a call nothing can interrupt and the cancellation lands when it comes back. Under a
-reactor runtime the wait holds no thread and wakes for nothing; under any other `std.Io`
-the wait goes through the Io's own batch, which a cancellation or `wake` ends, so an idle `poll`
-costs about 0.1 ms of CPU every two seconds. `wake` ends a blocked wait from
+gathered events for a later poll. Every backend waits through reactor, and a cancellation
+ends a blocked `poll` on every one. Under a reactor runtime the wait holds no thread and
+wakes for nothing. Under any other `std.Io` it holds the calling thread: in one wait of the
+Io's own where the Io has concurrent batches, as `std.Io.Threaded` has outside Windows, and
+otherwise five milliseconds at a time, looking for a cancellation between. `wake` ends a blocked wait from
 another thread on every backend. `fd` returns a pollable descriptor where the backend
 provides one.
 
@@ -222,7 +232,6 @@ retain matching preferences and refuse older formats.
 - It does not guarantee delivery of every intermediate write or rename.
 - It does not turn overflow recovery into a complete history of transient changes.
 - It does not follow symbolic links during recursive tree walks unless `follow_symlinks` asks for it, and never into a directory the watch already reaches: loops and overlapping paths would produce duplicate reports.
-- It does not read ignore files: a pattern is one line of gitignore syntax, and negation (`!`), directory-only rules (a trailing `/`), files and their precedence are a predicate's, backed by the repository's own matcher.
 - It does not recover transient history on backends without a persistent log.
 - It does not supply an application event loop or rebuild policy.
 
@@ -249,7 +258,7 @@ differences that affect event handling.
 
 | Backend | Snapshot comparison |
 | --- | --- |
-| Polling | Entries whose mtime or ctime is not strictly older than their snapshot in a conservative two-second tick are checked by content until they age; hashes cover files up to 1 MiB, and larger or unreadable racy entries report modification. |
+| Polling | Entries whose mtime or ctime is not strictly older than their snapshot in a conservative two-second tick are checked by content until they age; hashes cover files up to 1 MiB. A larger or unreadable racy entry cannot be compared: it is reported once more as it leaves the racy window, up to about 4 s after it was written, and not on any scan before. Under `settle` its path stays held until then, so a write to it is one event, delivered only once it leaves the window. One stamped with a time to come, by a server whose clock is ahead or by whoever wrote it, never leaves it, and is reported after ten seconds. |
 
 A `Baseline` compares its listings the same way, so a rewrite that keeps a
 file's size within one tick of the file system's clock is a modification.
@@ -259,9 +268,13 @@ the first watcher is made, so the build links only libSystem, from what Zig
 ships, and a named Apple target builds on any host with no SDK. A system
 without CoreServices makes `Watcher.init` return `error.BackendUnavailable`.
 
+FSEvents promises no order across files and events: a loaded Mac's fseventsd can hand a
+stream one change after a later one, so lookout reports each change as delivered and promises
+nothing about which of two comes first.
+
 ## Built with
 
-- [Zig](https://ziglang.org) 0.17.0 and its standard library. On Apple targets the
+- [Zig](https://ziglang.org) 0.17.1 and its standard library. On Apple targets the
   module links libc and opens CoreServices at run time; nothing else is linked
   anywhere.
 - [aegis](https://github.com/pedronaugusto/aegis) supplies the watch and revision
@@ -271,8 +284,10 @@ without CoreServices makes `Watcher.init` return `error.BackendUnavailable`.
 - [airlock](https://github.com/pedronaugusto/airlock) writes the baseline file
   atomically and, on request, durably.
 - [reactor](https://github.com/pedronaugusto/reactor) waits for a backend's
-  descriptor and for `wake`, over any `std.Io`, and on Windows runs the wait on
-  the completion port off the runtime's workers.
+  descriptor and for `wake`, over any `std.Io`, and on Windows holds each watch's
+  outstanding read.
+- [strand](https://github.com/pedronaugusto/strand) writes and reads the JSON in
+  baselines and checkpoints.
 - [sweep](https://github.com/pedronaugusto/sweep) compiles and matches filter
   patterns.
 - [preflight](https://github.com/pedronaugusto/preflight) runs the source checks,
@@ -291,26 +306,27 @@ Development runs through bay.
 backends available on the host. Tests cover filters, pending paths, renames,
 overflow, cancellation, settling, checkpoints and resource cleanup. `bay examples` runs the examples separately. `bay bench` holds lookout's own speed
 claims to their ceilings in ReleaseFast; run it on a quiet machine. `bay test`
-runs each once with `--smoke`, judging nothing. CI also runs
+runs each once with `--smoke`, judging nothing. On FSEvents a test waits for the change it
+made itself, never for a later one, and fails as `FsEventsBackedUp` when fseventsd delivers
+nothing of it within a minute. CI also runs
 `bay lint`, which includes `bay check-consumer`: a project that depends
-on lookout by path, built with only aegis, airlock, reactor and sweep fetched.
+on lookout by path, built with only aegis, airlock, reactor, strand and sweep fetched.
 
-[CI](.github/workflows/ci.yml) has three tiers. The fast tier runs the source
-checks and the Linux Debug suite with the examples and each benchmark once, and
-compiles the tests for macOS, Windows and every configured target without running
-them. The merge tier adds the Debug suite on `macos-latest` and `windows-latest`.
-The release tier runs the tests and examples in Debug and ReleaseSafe on all three
-hosts, plus ReleaseFast on Ubuntu; it compiles ReleaseSmall without running it, and
-runs the hardened profile: `bay hardened` (safety on, `std.testing.allocator` on
-shakedown's quarantine, so a use after free faults at the line), `bay hardened-fuzz`
-(the properties under Zig's fuzzer) and `bay hardened-tsan` (the suite under
-ThreadSanitizer, on x86_64 or aarch64 Linux).
-
-`bay dev install` compiles the backend-bearing tests and library. CI uses it for
+[CI](.github/workflows/ci.yml) has three tiers. The ci tier, on every push to main and every
+landing, runs the source checks, the documented snippets, and the Debug suite with the examples
+and each benchmark once on `ubuntu-latest`, `macos-latest` and `windows-latest`. The release tier,
+which a tag requires, adds the suite in ReleaseSafe on all three hosts and in ReleaseFast on
+Ubuntu, the Windows SDK link, and the hardened profile, `bay hardened` (safety on,
+`std.testing.allocator` on shakedown's quarantine, so a use after free faults at the line). Its
+cross compile job builds the library and the backend-bearing tests (`bay dev install`) for
 `x86_64-linux-gnu`, `aarch64-linux-gnu`, `x86_64-linux-musl`, `x86_64-windows-gnu`,
-`x86_64-windows-msvc`, `aarch64-windows-gnu`, `x86_64-freebsd` and `x86_64-netbsd`.
-These jobs do not execute the targets or compile the examples. Apple targets are built
-and run by the native macOS jobs.
+`x86_64-windows-msvc`, `aarch64-windows-gnu`, `x86_64-freebsd` and `x86_64-netbsd`, without
+running them; Apple targets are built and run by the native macOS jobs. The nightly tier runs
+the suite in ReleaseSafe on all three hosts and on `windows-11-arm`, in ReleaseFast on Ubuntu,
+in Debug on `ubuntu-24.04-arm`, musl and MSVC, on riscv64 Linux's kernel under QEMU
+(ReleaseSafe) and on FreeBSD's under KVM (Debug), and
+`bay hardened-fuzz` (the properties under Zig's fuzzer), `bay hardened-tsan` (the suite under
+ThreadSanitizer) and the fuzz job.
 
 ## Licence
 

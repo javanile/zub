@@ -11,10 +11,10 @@ keywords:
   - sans-io
   - tls
   - tls13
-date: 2026-12-09
+date: 2026-12-23
 category: networking
-updated_at: 2026-12-09T15:57:31+00:00
-last_sync: 2026-12-09T15:57:31Z
+updated_at: 2026-12-23T13:11:45+00:00
+last_sync: 2026-12-23T13:11:45Z
 package_kind: library
 has_library: true
 has_binary: false
@@ -37,14 +37,29 @@ permalink: /packages/baskingspot/tls/
 
 TLS 1.3 in Zig: a sans-I/O engine over caller-owned buffers, with blocking, nonblocking, and kTLS integrations.
 
-**Warning: the default `native` backend is for development and iteration, not
-production.** No independent security review exists for native, and its record
-AEAD is about 5x slower than libcrypto at 4 KiB. Production builds must select
-`-Dcrypto=openssl` or `-Dcrypto=aws-lc`.
+**The default `native` backend is production-supported.** Its primitives have
+two independent reviews at refs `3527720` and `0c7fc5a`, and the `tls`
+integration was audited at `39b8473` with fixes through `d460811` and a
+verification pass at `d4cd2f8`. Native runs in the x86_64 and aarch64 Linux CI
+lanes, the scheduled TLS-Anvil client and server workflows, tlsfuzzer, and the
+native fuzz job. See `PRODUCTION_READINESS.md` for the current run records and
+the remaining limits. Selecting a libcrypto backend does not move ECDSA
+P-256/P-384 or Ed25519 signing, RSA or Ed25519 verification, or P-521 signing
+out of tree.
 
-Native does not support RSA signing, encrypted PEM, or ML-KEM-1024. A native
-server needs an ECDSA P-256/P-384 or Ed25519 credential. Native loads Ed25519
-keys, verifies Ed25519 chain signatures, and signs and verifies Ed25519
+Native compiles vendored `fastp` and `fastpq` C and assembly on supported
+targets. ML-DSA signing can reach about 170 KiB of stack and `fastp` up to
+56 KiB; reserve 192 KiB per signing thread. Both engines initialise lazily and
+curve initialisation is a spin wait that is not fork-safe; on Granite Rapids,
+Emerald Rapids, and client cores with the same prefetcher, callers must disable
+speculative store bypass process-wide. The native fastp work pool falls back to
+`page_allocator` when all eight slots are busy, so not every primitive buffer is
+caller-owned.
+
+Native does not support encrypted PEM. A native server needs an ECDSA
+P-256/P-384 (or P-521 where the compiled fastp engine backs it), Ed25519,
+ML-DSA, or RSA credential. Native loads Ed25519 keys,
+verifies Ed25519 chain signatures, and signs and verifies Ed25519
 CertificateVerify.
 
 The engine is a TLS 1.3 state machine. You feed it the bytes you read off the
@@ -54,18 +69,21 @@ drive that engine over a transport; the core never opens one.
 
 The libcrypto builds are faster than OpenSSL's libssl on every comparable
 application-data row measured, on x86_64, aarch64, and macOS Apple Silicon.
-Against rustls they win on AES-GCM on all three, and lose on small ChaCha20
-records.
+Against rustls they win every AES-GCM row on x86_64 and macOS and 26 of 30 on
+the aarch64 `c7g.2xlarge` capture (trailing by 0.7-5.6% on 16B and 128B
+server-to-client rows), and lose on small ChaCha20 records.
 
-The engine is in production use with libcrypto. The test suite is 910 tests with
-fuzzing on the parser and record-decrypt surfaces, four crypto backends, and
-conformance runs against TLS-Anvil and tlsfuzzer. The API is not frozen, so pin a
-version.
+The engine is in production use. The test suite is 1,269 tests on the OpenSSL
+lane (1,260 passed, 9 skipped) and 1,154 in the native main root (1,146 passed,
+8 skipped), plus separate native core and socket-interop roots, with fuzzing on
+the parser, record-decrypt, stateful handshake, and differential X.509 surfaces,
+four crypto backends, and conformance runs against TLS-Anvil and tlsfuzzer on
+all four backends. The API is not frozen, so pin a version.
 
 ## What is in it
 
 - [Why this exists](https://baskingspot.dev/tls/#why-this-exists): when to reach for it, when to use something mature instead, and what the engine and libcrypto each do. TLS 1.3 only, on Linux and macOS.
-- [Supported surface](https://baskingspot.dev/tls/#supported-surface): what CI exercises, what the caller owns, and what is out of scope. Native crypto is the development default. OpenSSL and AWS-LC are the production choices.
+- [Supported surface](https://baskingspot.dev/tls/#supported-surface): what CI exercises, what the caller owns, and what is out of scope. Native crypto is the default production backend; OpenSSL, AWS-LC, and BoringSSL are also production choices.
 - [The buffer model](https://baskingspot.dev/tls/#the-buffer-model): the engine owns the protocol, you own every buffer, and `RecordBuffer` frames a byte stream into records.
 - [The drive loop](https://baskingspot.dev/tls/#the-drive-loop): working client and server code, the `pending_write` interlock, close semantics, and peer alerts.
 - [Credentials and negotiation](https://baskingspot.dev/tls/#credentials-and-negotiation): server credentials, external PSKs, certificate policy, tickets, SNI, ALPN, and the RFC 10024 hybrid groups.
@@ -75,14 +93,14 @@ version.
 
 Not implemented:
 
-- Sockets, trust stores, and `connect()` in the core: `tls_std` has those on `std.Io.net`, and `tls_ktls` hands the data plane to the kernel. Every other transport is yours to drive.
+- Sockets, trust stores, and `connect()` in the core: `tls_std` has those on `std.Io.net`, and `tls_ktls` hands the data plane to the kernel. Every other transport is yours to drive. The `tls_nonblocking` and `tls_std` trust-store loaders follow different OS-store policies; see their READMEs.
 - TLS 1.2, DTLS, and Windows: out of scope, with no downgrade target.
 - Exporters: not planned until someone asks for one.
 
 ## Install
 
 ```sh
-zig fetch --save https://baskingspot.dev/tls/v0.7.0.tar.gz
+zig fetch --save https://baskingspot.dev/tls/v0.11.1.tar.gz
 ```
 
 Add the module to your build:
@@ -107,7 +125,8 @@ The [guide](https://baskingspot.dev/tls/#install) has the full setup.
 
 The library and every integration module build on Zig 0.17.
 
-The default `native` backend uses `std.crypto` and in-tree primitives. It needs
+The default `native` backend uses `std.crypto`, in-tree primitives, and the
+crypto package's vendored fastp/fastpq engines on supported targets. It needs
 no libcrypto headers, library, or `pkg-config`. `-Dcrypto=auto` remains
 selectable and detects OpenSSL, AWS-LC, or BoringSSL from the selected headers.
 
@@ -137,9 +156,13 @@ way. Under nixpkgs, build the unprefixed package for the dependency,
 `libcrypto-awslc.so`, which tls resolves through pkg-config.
 
 Native verifies RSA PKCS#1 v1.5 certificate-chain signatures and RSA-PSS
-CertificateVerify with SHA-256, SHA-384, and SHA-512. It loads unencrypted
-P-256/P-384 PKCS#8 and SEC1 keys from PEM and DER, plus Ed25519 seeds from
-PKCS#8.
+CertificateVerify with SHA-256, SHA-384, and SHA-512, signs RSA-PSS
+CertificateVerify, and supports P-521/SHA-512 where the compiled fastp engine
+backs it. It loads unencrypted P-256/P-384 PKCS#8 and SEC1 keys, RSA private
+keys, Ed25519 keys, and ML-DSA seeds from PEM and DER. The library also
+compiles vendored C and assembly from `baskingspot/crypto` v0.1.0 (`fastp` for
+P-384/P-521 and `fastpq` for ML-KEM/ML-DSA on supported targets), so the partial
+C ABI is not the only C source in a build.
 
 ## Documentation
 
@@ -153,12 +176,11 @@ PKCS#8.
 ## Work on it
 
 ```sh
-nix develop
 just ci
 ```
 
-`nix develop` provides the toolchain and the OpenSSL backend. `just` lists the
-recipes, and `just ci` runs what CI runs.
+Direnv loads the dev shell, which provides the toolchain and the OpenSSL
+backend. `just` lists the recipes, and `just ci` runs what CI runs.
 
 ## License
 

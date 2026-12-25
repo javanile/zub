@@ -1,0 +1,371 @@
+---
+title: otpz
+description: A std-only Zig port of the Erlang OTP application framework, modelled on Ergo Framework v3.3
+license: MIT
+author: EdmondFrank
+author_github: EdmondFrank
+repository: https://github.com/EdmondFrank/otpz
+keywords:
+  - actor-model
+  - concurrency
+  - distributed-systems
+  - erlang
+  - gen-server
+  - otp
+  - supervision-tree
+date: 2026-12-21
+category: systems
+updated_at: 2026-12-21T08:46:39+00:00
+last_sync: 2026-12-21T08:46:39Z
+package_kind: hybrid
+has_library: true
+has_binary: true
+has_distributable_binary: true
+binary_count: 6
+distributable_binary_count: 6
+multiple_binaries: true
+is_sponsor: false
+sync_priority: normal
+sync_source: zigistry
+permalink: /packages/EdmondFrank/otpz/
+---
+
+# otpz — Erlang/OTP application framework for Zig 0.17
+
+A std-only Zig port of the Erlang OTP application framework, modelled on
+Ergo Framework v3.3 (gen_server ↔ `gen.ProcessBehavior`, supervisor ↔
+`act.Supervisor`, application ↔ `gen.ApplicationSpec`, EDF ↔ `app/encoding/edf`).
+
+```
+src/
+  types.zig        Pid, Ref, ExitReason, Payload, Envelope
+  edf.zig          EDF v1 binary codec (reflection-based encode/decode/deinit)
+  runtime.zig      Node: process table, mailbox, calls/replies, links, monitors
+  gen_server.zig   gen_server behaviour (typed over State/Request/Msg/Reply)
+  gen_statem.zig   gen_statem behaviour (states, events, timeouts, enter/terminate)
+  supervisor.zig   one_for_one / one_for_all / rest_for_one / simple_one_for_one,
+                   restart types, restart intensity, dynamic specs by id,
+                   auto_shutdown, significant children, enforced shutdown_ms
+  application.zig  application controller: topological ensure_all_started,
+                   lifecycle phases/hooks, included apps, layered env,
+                   start types (permanent/transient/temporary), which_applications
+  sys.zig          sys debug protocol: get/replace state, suspend/resume,
+                   status, bounded trace ring, suspended-loop control messages
+  events.zig       event pub/sub: register/monitor/send, local + distributed
+                   fan-out with subscription sharing
+  dist.zig         TCP wire protocol: hello/cookie handshake, deliver and event
+                   frames, send/cast/call by registered name, remote pid routing
+  hotload.zig      two-version module registry: load / start / upgrade / purge
+  log.zig          level-filtered logger (stderr / capture sink)
+  metrics.zig      atomic counters + named counter/gauge registry
+  inspect.zig      observer snapshots: node, processes, apps, tree, events, network, logs
+  observer.zig     embedded HTTP observer: JSON API + single-page UI + manage plane
+build.zig          `zig build test`, `zig build bench`, `zig build run-*`
+examples/demo.zig  supervised app + crash recovery + hot upgrade + metrics
+examples/          ping_pong, supervisor_tree, distributed demos
+bench/main.zig     EDF / runtime / metrics benchmarks (+ serial-suite shapes)
+bench/ping.zig     ping suite aligned with ergo-services/benchmarks/ping
+bench/memusage.zig memory usage per process (upstream memusage suite)
+bench/pubsub.zig   distributed pub/sub benchmark (upstream 1M subscribers)
+bench/compare/     otpz vs Go Ergo vs Elixir harness, run.sh and RESULTS.md
+```
+
+## Quick start
+
+```zig
+const Counter = struct {
+    pub const State = struct { n: i64 = 0 };
+    pub const Args = struct { start: i64 = 0 };
+    pub const Request = union(enum) { add: i64, get };
+    pub const Reply = i64;
+    pub fn init(alloc: std.mem.Allocator, args: Args) !State { _ = alloc; return .{ .n = args.start }; }
+    pub fn handle_call(state: *State, ctx: *gen_server.Context, from: Pid, ref: Ref, req: Request) !gen_server.CallAction(Reply) {
+        _ = .{ ctx, from, ref };
+        switch (req) {
+            .add => |d| { state.n += d; return .{ .reply = state.n }; },
+            .get => return .{ .reply = state.n },
+        }
+    }
+};
+const CounterSrv = gen_server.Server(Counter);
+
+const node = try Node.init(alloc, init.io, "demo@127.0.0.1:49160", .{ .log_level = .info });
+defer node.deinit();
+const pid = try CounterSrv.start(node, .{ .start = 10 }, .{ .name = "counter" });
+const req: Counter.Request = .{ .add = 5 };
+const n = try CounterSrv.call(node, pid, req, 1000); // 15
+```
+
+## Behaviours & supervision (v0.2.0)
+
+- **`gen_statem`** — `gen_statem.Machine(Impl)` with `StateName`, `State`, typed
+  `Event` (`call`, `cast`, `info`, `down`, `exit`, `state_timeout`,
+  `event_timeout`, `continue_`) and `Action` (`state`, `reply`,
+  `state_timeout_ms`, `event_timeout_ms`, `continue_`, `stop`); optional
+  `enter`/`terminate`/`handle_continue`/`deinit`. See
+  `examples/tour/05_gen_statem.zig`.
+- **Dynamic supervision** — supervisors address slots by id:
+  `startDynamicChild(node, sup, spec, timeout_ms)`,
+  `terminateChildById`, `restartChild`, `deleteChild` under
+  `one_for_one`/`one_for_all`/`rest_for_one` (`simple_one_for_one` keeps
+  `startChild`/`terminateChild`). `Spec.auto_shutdown`
+  (`never`/`any_significant`/`all_significant`) and `ChildSpec.significant`
+  stop the supervisor with reason `shutdown`; `ChildSpec.shutdown_ms` is
+  enforced (stop, wait, then kill). See `examples/tour/06_dynamic_supervisor.zig`.
+- **Application lifecycle** — `App` adds `phases` (`Phase { name, args, run }`),
+  lifecycle `Hooks` (`start`, `start_phase`, `prep_stop`, `stop`) returning
+  `StartResult { top, state }`, `included` applications (started first, stopped
+  in reverse, direct stop rejected with `error.IncludedApplication`) and a
+  layered env (`runtime > config > App.env`) via `setAppEnv`, `loadConfig` and
+  `getAppEnv`. `ensureAllStarted` topologically sorts the supplied apps and
+  rolls back partially started apps on failure. See
+  `examples/tour/07_application_lifecycle.zig`.
+- **`sys` debug protocol** — over `.system` envelopes: `sys.getStatus`,
+  `sys.getState`, `sys.replaceState`, `sys.@"suspend"`/`sys.@"resume"`,
+  `sys.trace` and `sys.getLog`. `gen_server` state uses EDF or custom
+  `sys_get_state`/`sys_set_state` hooks; `gen_statem` uses
+  `sys.StateSnapshot(State)` (state name + data); supervisors and the
+  application controller expose read-only snapshots. Suspended processes queue
+  normal messages while control messages still run; trace rings are lazily
+  allocated (256 entries) and freed on disable or exit. See
+  `examples/tour/08_sys.zig`.
+
+## Distributed nodes
+
+Node names embed the listen address (`name@host:port`, id = 32-bit hash of the
+name). `node.dist.connect("127.0.0.1:49151")` performs the cookie handshake and
+returns the remote node id. Afterwards:
+
+- `node.dist.callByName(remote_id, "counter", typed_req, ReplyT, timeout_ms, alloc)`
+- `node.dist.sendByName(remote_id, "counter", .cast, typed_msg)`
+- `runtime.send(remote_pid, typed_msg)` — remote pids obtained in replies work
+  because replies are routed back by `Pid.node`.
+
+Wire format: `[u32 LE len][u8 ftype][body]`; ftypes `hello`, `deliver`, `bye`,
+and event frames `event_sub`, `event_unsub`, `event_send`, `event_sub_ack`.
+Every payload is EDF-encoded, so local and remote messaging share one path.
+Monitors/links are local-only in this version.
+
+## Hot code loading
+
+`hotload.module(Impl)` erases a typed module (State/Args/Request/Msg/Reply) into
+a `ModuleVTable` operating on EDF-encoded state bytes.
+
+```zig
+try hotload.load(node, hot_v1.name, 1, &hot_v1.vtable);
+const pid = try hotload.start(node, hot_v1.name, args, .{ .name = "svc" });
+try hotload.load(node, hot_v2.name, 2, &hot_v2.vtable); // new version current
+_ = try hotload.upgrade(node, hot_v2.name);             // migrates every old proc
+_ = hotload.purge(node, hot_v2.name);                   // drop unused old versions
+```
+
+`Impl.migrate(alloc, old_vsn, old_state_bytes) !State` converts state across
+versions; without it the state is re-decoded as the new `State` shape.
+
+## Testing
+
+```
+zig build test    # 79 tests: edf, gen_server, gen_statem, events/pubsub, supervisor, application, sys, dist, hotload, metrics, log, inspect, observer, runtime
+zig build run     # examples/demo.zig
+```
+
+## Benchmarks
+
+```
+zig build bench            # EDF codec, runtime, gen_statem, supervisor, application, sys, metrics
+zig build bench-ping       # ping suite aligned with ergo-services/benchmarks/ping
+zig build bench-memusage   # memory usage per process (upstream memusage suite)
+zig build bench-pubsub     # distributed pub/sub: 1 event -> N subscribers
+```
+
+`zig build bench` auto-calibrates each case to ~200 ms and prints ns/op and
+ops/s. Benchmarks (and the library module they import) are built ReleaseFast
+by default even when the rest of the build is Debug. EDF codec cases include
+the shapes from `ergo-services/benchmarks/serial` (complex/nested structs,
+entry-list maps, process ids). Encode cases use `edf.Buffer`, a reusable
+growable buffer (matching Go Ergo's pooled `lib.TakeBuffer()` methodology), so
+large payloads are not measured through fresh page allocation each iteration;
+`edf.encode` / `edf.encodeInto` remain the one-shot and preallocated APIs.
+`bench/main.zig` also carries the v0.2.0 cases (`gen_statem.cast`,
+`supervisor.dynamic`, `application.start+stop`, `sys.get_status`/`sys.get_state`/
+`sys.suspend+resume`/`sys.trace+log`); current numbers are recorded in
+[`bench/compare/RESULTS.md`](bench/compare/RESULTS.md) (refreshed 2026-12-22).
+
+### Ping suite (aligned with `ergo-services/benchmarks/ping`)
+
+`zig build bench-ping -- [flags]` runs the four upstream scenarios:
+
+| Flag | Scenario | Default messages |
+|---|---|---|
+| `--local11` | 1 process -> 1 local process | 3,000,000 |
+| `--localNN` | CPU-count processes -> same number of local processes | 1,000,000 each |
+| `--network11` | 1 process -> 1 remote process over TCP | 3,000,000 |
+| `--networkNN` | CPU-count processes -> remote processes over TCP | 1,000,000 each |
+
+With no scenario flag all four run. Also `--quick` (smaller counts),
+`--messages N` (override per-process count), `--senders N` (override N-N
+sender count), `--help`.
+
+Differences from the Go upstream: the scheduler is a single cooperative
+thread, so senders yield every 64 messages (the scheduler's per-turn receive
+budget) and check the pong's count at the end. otpz has no remote spawn, so
+network pongs are pre-registered on the server node (`pong_0..`) and
+addressed by name over the TCP wire protocol; a `count` call after each
+2048-message batch is both the completion check and a FIFO barrier that keeps
+the remote mailbox bounded. Each scenario prints upstream-style `msg/sec`
+plus a canonical `ping.* ... ops ... ns/op ... ops/s` line.
+
+### Memory usage (aligned with `ergo-services/benchmarks/memusage`)
+
+`zig build bench-memusage -- [--procs N] [--stack-bytes N]` spawns N idle
+`gen_server` processes and reports OS resident/virtual deltas before and after
+spawn plus static sizes (`@sizeOf(Proc)`, `@sizeOf(IdleSrv)`). Defaults:
+10,000 processes, 16 KiB fiber stacks.
+
+otpz fibers use lazy slab-pooled stacks (default 64 KiB, per-spawn override
+via `SpawnOptions.stack_bytes`) and a chunked `Proc` allocator, so a large
+`max_procs` has no upfront reservation. A 100k idle-process run with 4 KiB
+stacks (`zig build bench-memusage -- --procs 100000 --stack-bytes 4096`) uses
+~488 MiB resident (~4.98 KiB/process) and spawns/initializes all 100k in
+~338 ms. It also prints a canonical `memusage.per_proc ... B/op ... MiB` line
+used by the cross-runtime comparison.
+
+### Events / pub/sub and distributed benchmark
+
+`otp.events` implements Ergo-style events: `registerEvent`, `unregisterEvent`,
+`sendEvent` (owner token), `monitorEvent` / `demonitorEvent`, with
+`gen_server` subscribers declaring `EventMsg` and `handle_event`. Local
+fan-out shares one ref-counted encoded payload (`runtime.SharedPayload`), and
+distributed subscription sharing sends one `event_sub` frame per
+(event, consumer node) and one `event_send` frame per subscribed node (an
+`event_sub_ack` frame lets callers observe when the owner registered the
+node via `node.events.acked`). Exiting processes unsubscribe automatically.
+
+`zig build bench-pubsub -- [--nodes N] [--per-node N] [--stack-bytes N] [--quick]`
+mirrors `ergo-services/benchmarks/distributed-pub-sub-1M`: default 10 nodes x
+100,000 subscribers = 1,000,000 (4 KiB fiber stacks; `--quick` runs 10 x
+10,000). It prints steps, `Time to publish`, `Time to deliver all`, network
+message count (= consumer nodes), delivery rate, and the canonical
+`pubsub.deliver ... ops ... ns/op ... ops/s` line.
+
+Cross-runtime comparison against Go Ergo and Elixir/OTP 28 (codec, runtime,
+ping, memory per process): see [`bench/compare/RESULTS.md`](bench/compare/RESULTS.md);
+reproduce with `bench/compare/run.sh` (builds otpz + Go harnesses, runs 3
+rounds each, prints combined timing and memory tables). Set `ERGO_DIR` to the
+Ergo checkout and `ERL_BIN` / `ELIXIR_BIN` if they are not on `PATH`.
+
+## Examples
+
+```
+zig build run                 # supervised app + crash recovery + hot upgrade + metrics
+zig build run-ping-pong       # ctx.call loop, send/handle_info, monitor/DOWN
+zig build run-supervisor-tree # nested supervisors + dynamic children by id
+zig build run-observer        # embedded observer UI/API (http://127.0.0.1:9911)
+zig build run-distributed     # two nodes: handshake, call/cast by name, remote pid
+```
+
+### Guided tour (aligned with ergo-services/examples)
+
+A tour mirroring the [Ergo examples tour](https://github.com/ergo-services/examples/tree/master/tour), plus three v0.2.0 tours for the new behaviours:
+
+```
+zig build run-tour-01   # first actor: async send, sync call, registered name
+zig build run-tour-02   # supervision: crash restart, name survives, restart intensity
+zig build run-tour-03   # application: env, supervisor, results collector, graceful stop
+zig build run-tour-04   # two nodes: remote call/send by name, immediate failure on disconnect
+zig build run-tour-05   # gen_statem: states, transitions, state/event timeouts
+zig build run-tour-06   # dynamic children by id, auto_shutdown and significant children
+zig build run-tour-07   # application phases, hooks, included apps, layered env
+zig build run-tour-08   # sys debug protocol: state, trace and suspend/resume
+```
+
+- `01_first_actor` — `TaskWorker` registered as `"worker"`; five tasks sent
+  asynchronously (`handle_info`) and a synchronous `stats` call; cooperative
+  `runtime.sleep` keeps the worker "busy" without blocking other processes.
+- `02_supervision` — a task with `items == 0` fails (`error.DivideByZero`,
+  the Zig equivalent of Ergo's divide-by-zero panic); the supervisor restarts
+  the worker under the same name with fresh state, then exceeds its restart
+  budget (5 restarts in 5 s).
+- `03_application` — the `taskrunner` application (`application.App`) with
+  env config, a supervised results collector that owns `tour03-results.log`
+  for the app's lifetime, worker-crash isolation and `application.stop`.
+- `04_network` — the same app on a `runner` node and a client node calling
+  and sending by registered name over `dist`; after the runner goes away,
+  sends fail immediately and calls return `NoProcess` after microseconds.
+- `05_gen_statem` — a typed traffic-light state machine with `enter`/
+  `terminate` callbacks, `state_timeout` phase changes and an `event_timeout`
+  `hurry` command.
+- `06_dynamic_supervisor` — an empty `one_for_one` pool receives workers with
+  `startDynamicChild`, crashes/restarts one in place, terminates/restarts/deletes
+  by id, and shows `auto_shutdown = .any_significant` stopping a supervisor with
+  reason `shutdown` when its significant child is terminated.
+- `07_application_lifecycle` — `ensureAllStarted` starts an included `audit`
+  app before `runner`; phases, `prep_stop`/`stop` hooks, layered env
+  (`runtime > config > App.env`), the included-stop guard and unit stop.
+- `08_sys` — `sys.getStatus`, typed `getState`/`replaceState` for `gen_server`
+  and `gen_statem` (`StateSnapshot`), trace-ring call/cast/state events, and
+  `suspend`/`resume` with normal mailbox work queued until resume.
+
+`gen_server` behaviours may declare `init_ctx(alloc, ctx, args) !State`
+instead of `init(alloc, args)` to get a process `Context` during start (used
+here to register the process name and to open the results collector's file).
+
+## Caveats / out of scope
+
+- Distribution is plain TCP: the cookie is sent in cleartext in the hello frame
+  and there is no TLS, so use it only on trusted networks. Cookie
+  challenge-response and TLS are planned for v0.3.0.
+- Messages must be EDF-serializable. Pass typed values to `call`/`send`
+  (`anytype` parameters do not coerce enum literals — use `const r: Req = .get;`).
+- Monitors/links across nodes, remote process spawning, and remote stop are not
+  implemented; they report `NoProcess`/DOWN immediately.
+- Preemption is cooperative and reduction-based: a CPU-bound loop that never
+  calls runtime functions should call `runtime.bumpReductions`/`runtime.yield`.
+  Fiber stacks are pooled lazily by size and do not grow mid-execution; pass
+  `SpawnOptions.stack_bytes` when a process needs a larger stack.
+- Hot code loading is in-process (two-version module registry, Erlang-style);
+  loading new native code from a shared library is left as an extension point.
+
+## Observer
+
+`otp.observer` embeds a small std-only HTTP server that exposes the live node as
+a JSON API and a built-in single-page UI (modelled on Ergo's observer: read
+plane under `/api/*`, optional manage plane, loopback by default). Start it with
+`otp.observer.Server.start(node, .{ .listen = "127.0.0.1:9911" })` and call
+`deinit()` to stop. Endpoints: `/api/node`, `/api/overview`, `/api/processes`
+(supports `sort`, `order`, `offset`, `min_mailbox`, `min_reductions`,
+`min_memory`), `/api/process?pid=...`, `/api/applications`, `/api/tree?app=...`,
+`/api/events`, `/api/registry`, `/api/network`, `/api/modules`, `/api/metrics`,
+`/api/logs`; manage endpoints (`POST /api/process/kill`, `/api/process/exit`,
+`PUT /api/log-level`, `/api/applications/stop`) are refused when
+`Options.read_only = true`. Responses carry `schema_version` and
+`/api/capabilities` advertises supported surfaces.
+Reads are marshalled to the scheduler via `Node.runOnScheduler`, so observer
+threads never race runtime state. The snapshots are also available directly as
+`otp.inspect`. The UI marks `suspended`/`tracing` processes, application
+phases/included apps and tree badges for dynamic, significant and
+`auto_shutdown` supervisors. Demo: `zig build run-observer`.
+
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md) for the milestone plan (v0.1.0 runtime
+foundations through v1.0.0 stabilization).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+## Message memory
+
+`NodeOptions.message_arena_retain_bytes` controls the capacity kept per GenServer or GenStatem after a callback. The default `null` keeps capacity as before. Set `0` to release it, or e.g. `64 * 1024` to target 64 KiB per process. This does not cap a single decode. Copy retained data out of the callback arena.
+
+`inspect.processInfo(...).info` exposes `arena_bytes`, `arena_high_water_bytes` (capacity sampled before reset) and `mailbox_payload_bytes`. The memory estimate includes logical queued payload bytes, including each shared delivery, not physical RSS. `inspect.nodeInfo` reports aggregate queued bytes and `payload_pool`: per-class block size, capacity, occupancy, peak and failed acquisition attempts, plus envelope exhaustion and cumulative scheduler encoding fallback allocations/bytes (not off-scheduler traffic). Do not add pool capacity to logical mailbox bytes to estimate RSS.
+
+### Retention benchmark
+
+```sh
+zig build bench-memusage -Doptimize=ReleaseSafe -- --retention
+zig build bench-memusage -Doptimize=ReleaseSafe -- --retention --retain-bytes 65536
+```
+
+Compare separate runs on the same idle host. Each run warms 256 GenServers with 64-byte mutable payloads, sends one 256 KiB request per actor, measures 8,192 small calls, then repeats the burst. Each phase reports external call latency in nanoseconds, process RSS and total retained message arena capacity in MiB. RSS includes allocator and runtime overhead; capacity is not physical memory. Omit `--retain-bytes` for the default, or pass `0` to release after every callback. The idle benchmark's `--procs` and `--stack-bytes` flags do not apply here.

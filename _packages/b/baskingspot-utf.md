@@ -9,10 +9,10 @@ keywords:
   - base64
   - simd
   - unicode
-date: 2026-11-05
+date: 2026-11-16
 category: systems
-updated_at: 2026-11-05T16:55:55+00:00
-last_sync: 2026-11-05T16:55:55Z
+updated_at: 2026-11-16T04:58:50+00:00
+last_sync: 2026-11-16T04:58:50Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -75,7 +75,7 @@ Not implemented:
 ## Install
 
 ```sh
-zig fetch --save https://baskingspot.dev/utf/v0.2.4.tar.gz
+zig fetch --save https://baskingspot.dev/utf/v0.2.6.tar.gz
 ```
 
 Add the module in `build.zig`:
@@ -85,7 +85,7 @@ const utf = b.dependency("utf", .{ .target = target, .optimize = optimize });
 exe.root_module.addImport("utf", utf.module("utf"));
 ```
 
-`utf` builds with Zig 0.16 and 0.17.
+`utf` builds with Zig 0.17.
 
 ## Documentation
 
@@ -101,8 +101,9 @@ exe.root_module.addImport("utf", utf.module("utf"));
 just ci
 ```
 
-`nix develop` provides the toolchain and the site tools. `just` lists the
-recipes, and `just ci` runs what CI runs: the tests, lint, and the site build.
+Direnv loads the dev shell from `.envrc`, which provides the toolchain and the
+site tools. `just` lists the recipes, and `just ci` runs what CI runs: the
+tests, lint, and the site build.
 `just check-dispatch` adds CI's x86-64 job: the tests and the simdutf oracle
 built for the baseline CPU, which picks its kernels at run time.
 `just guide` serves the guide with live reload, and `just doc` builds the whole
