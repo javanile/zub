@@ -9,10 +9,10 @@ keywords:
   - concurrency
   - parallelism
   - threads
-date: 2026-11-17
+date: 2026-12-21
 category: systems
-updated_at: 2026-11-17T12:21:06+00:00
-last_sync: 2026-11-17T12:21:06Z
+updated_at: 2026-12-21T14:58:52+00:00
+last_sync: 2026-12-21T14:58:52Z
 package_kind: hybrid
 has_library: true
 has_binary: true

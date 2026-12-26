@@ -7,9 +7,9 @@ author_github: greenfork
 repository: https://github.com/greenfork/jzignet
 keywords:
   - janet
-date: 2026-09-06
-updated_at: 2026-09-06T15:43:08+00:00
-last_sync: 2026-09-06T15:43:08Z
+date: 2026-09-30
+updated_at: 2026-09-30T09:11:55+00:00
+last_sync: 2026-09-30T09:11:55Z
 package_kind: hybrid
 has_library: true
 has_binary: true

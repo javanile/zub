@@ -9,10 +9,10 @@ keywords:
   - dom-parser
   - html
   - parser
-date: 2026-07-17
+date: 2026-10-11
 category: data-formats
-updated_at: 2026-07-17T09:59:28+00:00
-last_sync: 2026-07-17T09:59:28Z
+updated_at: 2026-10-11T23:47:55+00:00
+last_sync: 2026-10-11T23:47:55Z
 package_kind: hybrid
 has_library: true
 has_binary: true

@@ -8,10 +8,10 @@ repository: https://github.com/ziglibs/ini
 keywords:
   - ini
   - ini-parser
-date: 2026-09-25
+date: 2026-11-11
 category: data-formats
-updated_at: 2026-09-25T19:03:10+00:00
-last_sync: 2026-09-25T19:03:10Z
+updated_at: 2026-11-11T03:03:05+00:00
+last_sync: 2026-11-11T03:03:05Z
 package_kind: hybrid
 has_library: true
 has_binary: true

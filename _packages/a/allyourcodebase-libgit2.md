@@ -7,9 +7,9 @@ author_github: allyourcodebase
 repository: https://github.com/allyourcodebase/libgit2
 keywords:
   - libgit2
-date: 2026-11-14
-updated_at: 2026-11-14T09:46:42+00:00
-last_sync: 2026-11-14T09:46:42Z
+date: 2026-12-22
+updated_at: 2026-12-22T16:47:11+00:00
+last_sync: 2026-12-22T16:47:11Z
 package_kind: hybrid
 has_library: true
 has_binary: true
