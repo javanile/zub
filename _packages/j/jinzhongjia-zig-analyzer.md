@@ -11,9 +11,9 @@ keywords:
   - lsp-server
   - zig-language-server
   - zig-lsp
-date: 2026-12-23
-updated_at: 2026-12-23T07:10:34+00:00
-last_sync: 2026-12-23T07:10:34Z
+date: 2026-12-27
+updated_at: 2026-12-27T16:35:17+00:00
+last_sync: 2026-12-27T16:35:17Z
 package_kind: binary
 has_library: false
 has_binary: true
@@ -45,6 +45,7 @@ A language server (LSP) for Zig, built on an incremental query engine. Website: 
 - **Navigation**: goto definition / declaration / type definition, find references, document highlight, document and workspace symbols.
 - **Editing**: completion with auto-import and snippets, hover, signature help, inlay hints, and semantic tokens.
 - **Refactoring**: rename, path updates when files are renamed or moved, and code actions for unused names, parameters, and captures, `var` to `const`, missing switch prongs and struct fields, extracting constants, converting string literals, and organizing imports.
+- **Runnables**: server-computed run, debug, and test commands for `pub fn main` and tests, exposed through `zig-analyzer/runnables` and code lenses for clients that execute them. See [`docs/features/runnables.md`](docs/features/runnables.md).
 - **Formatting**: identical to `zig fmt`, for `.zig` and `.zon`.
 - **ZON files**: highlighting, formatting, and error diagnostics in any `.zon` file; outline; completion, goto, and inlay hints for files imported with a result type and for `build.zig.zon`; completion and option descriptions in `zig-analyzer.zon`; a code action that fetches the hash of a dependency URL with `zig fetch`.
 - **Structure**: folding ranges and selection ranges.

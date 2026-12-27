@@ -16,10 +16,10 @@ keywords:
   - ripgrep
   - simd
   - systems-programming
-date: 2026-12-07
+date: 2026-12-25
 category: tooling
-updated_at: 2026-12-07T18:14:59+00:00
-last_sync: 2026-12-07T18:14:59Z
+updated_at: 2026-12-25T06:41:45+00:00
+last_sync: 2026-12-25T06:41:45Z
 package_kind: hybrid
 has_library: true
 has_binary: true

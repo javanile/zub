@@ -6,9 +6,9 @@ author: allyourcodebase
 author_github: allyourcodebase
 repository: https://github.com/allyourcodebase/catch2
 keywords:
-date: 2026-07-18
-updated_at: 2026-07-18T20:24:23+00:00
-last_sync: 2026-07-18T20:24:23Z
+date: 2026-08-29
+updated_at: 2026-08-29T20:20:06+00:00
+last_sync: 2026-08-29T20:20:06Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -30,11 +30,8 @@ Provides a package to be used by the zig package manager for C++ programs.
 
 | Refname  | Catch2 version | Zig `0.17-dev` | Zig `0.16.x` | Zig `0.15.x` | Zig `0.14.x` | Zig `0.13.x` | Zig `0.12.x` |
 |:---------|:---------------|:---------------|:------------:|:------------:|:------------:|:------------:|:------------:|
-| `3.15.2` | `v3.15.2`      | ✅             | ✔            | ✔            | ✅           | ❌           | ❌           |
+| `3.16.0` | `v3.16.0`      | ✅             | ✅           | ✅           | ✅           | ❌           | ❌           |
 | `3.8.0`  | `v3.8.0`       | ❌             | ❌           | ❌           | ❌           | ✅           | ✅           |
-
-✔ means that that the package is compatible but that Catch2's own tests fail because of [a regression of LLVM 20](https://github.com/llvm/llvm-project/issues/140519).
-The error occurs when using `TEMPLATE_PRODUCT_TEST_CASE`: [Build failure with clang++ 20](https://github.com/catchorg/Catch2/issues/2991). If you don't use this macro you should be fine.
 
 ## Use
 
