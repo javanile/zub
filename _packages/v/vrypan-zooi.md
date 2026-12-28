@@ -1,21 +1,21 @@
 ---
 title: zooi
-description: A small Zig library for keyboard-driven, full-screen terminal programs
+description: "Minimal TUI library for Zig: raw mode, key decoding, resize and retained rendering."
 license: MIT
 author: vrypan
 author_github: vrypan
 repository: https://github.com/vrypan/zooi
 keywords:
   - tui
-date: 2026-09-14
+date: 2026-10-05
 category: tooling
-updated_at: 2026-09-14T05:35:29+00:00
-last_sync: 2026-09-14T05:35:29Z
+updated_at: 2026-10-05T15:31:27+00:00
+last_sync: 2026-10-05T15:31:27Z
 package_kind: hybrid
 has_library: true
 has_binary: true
 has_distributable_binary: true
-binary_count: 4
+binary_count: 5
 distributable_binary_count: 1
 multiple_binaries: true
 is_sponsor: false
@@ -57,7 +57,7 @@ component library. See [Non-goals](#non-goals).
 
 ## Requirements
 
-- Zig **0.16.0**
+- Zig **0.17.0**
 - [`zunic`](https://github.com/vrypan/zunic), fetched automatically as a
   pinned Zig package dependency
 - No libc on Linux. Calls use `std.posix` or `std.os.linux` when Zig has no
@@ -70,7 +70,7 @@ zooi does not call `linkLibC()`. If the application links libc, zooi uses it.
 Add the dependency:
 
 ```sh
-zig fetch --save git+https://github.com/vrypan/zooi.git#v0.3.3
+zig fetch --save git+https://github.com/vrypan/zooi.git#v0.4.1
 ```
 
 Add the module in `build.zig`:
@@ -566,6 +566,40 @@ the one rule it follows — every wait is for a marker the program emits, never
 for a duration. A terminal suite built on sleeps is one everybody learns to
 ignore.
 
+## Benchmarks
+
+Run the benchmarks with optimizations enabled:
+
+```sh
+make benchmark
+# Or:
+zig build benchmark -Doptimize=ReleaseFast
+```
+
+For a quick check of every workload:
+
+```sh
+zig build benchmark -Doptimize=ReleaseFast -- --smoke
+```
+
+The harness in [`bench/benchmark.zig`](bench/benchmark.zig) reports median and
+minimum time across seven samples after warming its buffers. Rendering cases
+draw complete logical frames at 80×24 and 200×60: all ASCII cells changing,
+all wide Unicode cells changing, unchanged content, and a selection moving
+between two rows. Results include emitted bytes per frame. Timings include
+frame construction, retained diffing and writes to `/dev/null`; they exclude
+terminal-emulator work and initial allocation.
+
+Wrapping cases process approximately 16 KiB of ASCII, CJK, and emoji with
+combining marks in both cell and word modes at 80 columns. They report time
+per input, input throughput in MiB/s, and fragments per input as `lines/input`.
+Checksums keep the wrapping work observable to the optimizer, and the harness
+checks fragment bounds and consistent results outside the timed loops.
+
+Compare runs on the same machine, Zig version and optimization mode. Smoke
+runs use fewer iterations and three samples; use full runs for comparisons.
+CI runs the smoke workloads without imposing timing thresholds.
+
 ## Platform support
 
 | Platform | Status | libc |
@@ -610,8 +644,10 @@ Known limits:
 
 ## Versioning
 
-0.1.0 was the first release. The API may change before 1.0.0. Pin the `v0.3.3`
+0.1.0 was the first release. The API may change before 1.0.0. Pin the `v0.4.1`
 tag for reproducible builds.
+
+See [CHANGELOG.md](CHANGELOG.md) for changes by version.
 
 ## License
 

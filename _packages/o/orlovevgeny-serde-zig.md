@@ -9,10 +9,10 @@ keywords:
   - json-serialization
   - parser
   - serde
-date: 2026-10-15
+date: 2026-12-23
 category: data-formats
-updated_at: 2026-10-15T13:08:28+00:00
-last_sync: 2026-10-15T13:08:28Z
+updated_at: 2026-12-23T20:08:30+00:00
+last_sync: 2026-12-23T20:08:30Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -30,7 +30,7 @@ permalink: /packages/OrlovEvgeny/serde.zig/
 
 [![Build](https://github.com/OrlovEvgeny/serde.zig/actions/workflows/ci.yml/badge.svg)](https://github.com/OrlovEvgeny/serde.zig/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/OrlovEvgeny/serde.zig?label=release)](https://github.com/OrlovEvgeny/serde.zig/releases/latest)
-[![Zig](https://img.shields.io/badge/zig-0.15.2%20%7C%200.16.0%20%7C%200.17.0%20%7C%200.18--dev-blue)](https://ziglang.org/download/)
+[![Zig](https://img.shields.io/badge/zig-0.15.2%20%7C%200.16.0%20%7C%200.17.1%20%7C%200.18--dev-blue)](https://ziglang.org/download/)
 
 Serialization framework for Zig
 
@@ -38,10 +38,10 @@ serde.zig uses Zig's comptime reflection (`@typeInfo`) to serialize and deserial
 
 ## Quick start
 
-Add the v1.2.3 dependency:
+Add the v1.3.0 dependency:
 
 ```sh
-zig fetch --save https://github.com/OrlovEvgeny/serde.zig/archive/refs/tags/v1.2.3.tar.gz
+zig fetch --save https://github.com/OrlovEvgeny/serde.zig/archive/refs/tags/v1.3.0.tar.gz
 ```
 
 In `build.zig`, connect the public module to your executable:
@@ -84,14 +84,21 @@ To track development instead of a release:
 zig fetch --save git+https://github.com/OrlovEvgeny/serde.zig
 ```
 
-serde.zig supports Zig 0.15.2, 0.16.0 and 0.17.0, and CI also tracks Zig master:
+serde.zig supports Zig 0.15.2, 0.16.0 and 0.17.1, and CI also tracks Zig master:
 
 | Zig version           | Status                                                            |
 | --------------------- | ----------------------------------------------------------------- |
-| `0.17.0`              | default toolchain, required in docs CI                            |
+| `0.17.1`              | default toolchain, required in docs CI                            |
 | `0.16.0`              | supported                                                         |
 | `0.15.2`              | supported compatibility baseline                                  |
 | `0.18-dev` / `master` | supported against current development snapshots and tracked in CI |
+
+Linux and Windows run the pull request CI matrix above. macOS runs separately
+with Zig 0.17.1 in the weekly and manually triggered
+[compatibility workflow](https://github.com/OrlovEvgeny/serde.zig/actions/workflows/macos.yml).
+Tagged releases run the stable Zig test matrix on Linux.
+
+See the [v1.3.0 release notes](docs/v1.3.0.md) for changes and migration details.
 
 ## Why serde.zig?
 
@@ -101,7 +108,7 @@ All nine formats share a generic core and similar convenience functions. Root ty
 
 Out-of-band schemas serialize the same type differently in different contexts without modifying the type. This helps with third-party types and API versioning.
 
-For JSON, `fromSliceBorrowed` returns string slices that point directly into the input buffer when no escape sequences are present. Strings are not copied, though containers and custom hooks can still allocate.
+For JSON, `fromSliceBorrowed` returns `[]const u8` slices that point directly into the input buffer when no escape sequences are present. Mutable `[]u8` strings are allocated separately; containers and custom hooks can also allocate.
 
 Unsupported type operations and ambiguous field names can be rejected at compile time. Missing input fields and malformed input are runtime errors. Structural backend checks are opt-in.
 
@@ -238,6 +245,18 @@ defer parsed.deinit();
 useUser(parsed.value);
 ```
 
+Use `[]u8` to edit a parsed string directly, then serialize the same type:
+
+```zig
+const Foo = struct { string: []u8 };
+var parsed = try serde.json.fromSliceManaged(Foo, allocator, "{\"string\":\"hello\"}");
+defer parsed.deinit();
+parsed.value.string[0] = 'H';
+const output = try serde.json.toSlice(allocator, parsed.value);
+defer allocator.free(output);
+// output: {"string":"Hello"}
+```
+
 The result owns a separate arena with a stable address. Custom adapters allocate
 into the same arena through the allocator they are given. You can move the
 result, but keep one owner, call `deinit` exactly once, and do not free its
@@ -268,7 +287,7 @@ and release them after conversion.
 
 ### Zero-copy deserialization
 
-When strings in the JSON input contain no escape sequences, `fromSliceBorrowed` returns slices pointing directly into the input buffer:
+For `[]const u8` strings without escapes, JSON `fromSliceBorrowed` returns slices pointing directly into the input buffer:
 
 ```zig
 const input = "{\"name\":\"alice\",\"id\":1}";
@@ -276,10 +295,16 @@ const msg = try serde.json.fromSliceBorrowed(Msg, allocator, input);
 // msg.name points into input, input must outlive msg
 ```
 
-The input must outlive the result. An escaped string fails with `InvalidEscape`
-instead of being copied into a new allocation, and that holds inside arrays and
-nested containers too. Use a separate arena for container metadata, and do not
-pass borrowed results to `freeAllocated`.
+The input must outlive the result and must not be modified through returned
+views. Escaped `[]const u8` strings still fail with `InvalidEscape`, including
+inside arrays and nested containers. Mutable `[]u8` strings always own their
+storage and decode escapes, even in borrowed mode. ZON and XML also allocate
+mutable strings separately; XML decodes entities in mutable text and attributes.
+Existing const-string borrowing restrictions remain unchanged.
+
+For results mixing borrowed const strings and owned mutable strings, pass a
+separate arena allocator and call `arena.deinit()` when finished. Keep the input
+alive until then. Do not pass borrowed or mixed results to `freeAllocated`.
 
 ### Pretty-printed output
 
@@ -320,14 +345,34 @@ const color = try serde.json.fromSlice(Color, allocator, bytes);
 ### Maps
 
 ```zig
-var map = std.StringHashMap(i32).init(allocator);
-defer map.deinit();
-try map.put("a", 1);
-try map.put("b", 2);
+var parsed = try serde.json.fromSliceManaged(
+    std.StringHashMap(i32), allocator, "{\"a\":1,\"b\":2}",
+);
+defer parsed.deinit();
 
-const bytes = try serde.json.toSlice(allocator, map);
-// => {"a":1,"b":2}
+const bytes = try serde.json.toSlice(allocator, parsed.value);
+defer allocator.free(bytes);
+// => {"a":1,"b":2} (map order may vary)
 ```
+
+JSON writes ordinary integer map keys as quoted decimal object names.
+MessagePack supports integer wire keys as well as strings. For example:
+
+```zig
+const wire = [_]u8{ 0x81, 7, 42 }; // MessagePack map {7: 42}
+var numbers = try serde.msgpack.fromSliceManaged(
+    std.AutoHashMap(u32, i32), allocator, &wire,
+);
+defer numbers.deinit();
+
+const json = try serde.json.toSlice(allocator, numbers.value);
+defer allocator.free(json);
+// => {"7":42}
+```
+
+MessagePack integer keys are converted through decimal text for typed map
+decoding. In a string-keyed map, integer `7` and string `"7"` refer to the
+same entry; the last value wins.
 
 ### CSV
 
@@ -347,6 +392,28 @@ const csv_bytes = try serde.csv.toSlice(allocator, records);
 // name,age,active
 // Alice,30,true
 // Bob,25,false
+```
+
+Set a delimiter for semicolon-separated files, or use `tsv_dialect` for tabs.
+The CSV quoting rules still apply: a quoted cell can contain the delimiter,
+doubled quotes, or a newline. This example uses a caller-owned arena for all
+allocated rows, strings, and serialized bytes.
+
+```zig
+const Row = struct { name: []const u8, note: []const u8 };
+var arena = std.heap.ArenaAllocator.init(allocator);
+defer arena.deinit();
+const a = arena.allocator();
+
+const dialect = serde.csv.Dialect{ .delimiter = ';' };
+const input = "name;note\nAlice;\"a;b\"\nBob;\"said \"\"hi\"\"\nnext\"\n";
+const rows = try serde.csv.fromSliceWith([]const Row, a, input, dialect);
+// rows[0].note == "a;b"
+// rows[1].note == "said \"hi\"\nnext"
+
+const tsv = try serde.csv.toSliceWith(a, rows, serde.csv.tsv_dialect);
+const decoded = try serde.csv.fromSliceWith([]const Row, a, tsv, serde.csv.tsv_dialect);
+// decoded contains the same two rows.
 ```
 
 ### TOML
@@ -402,7 +469,7 @@ const User = struct {
     name: []const u8,
     role: []const u8,
 
-    pub const serde = .{
+    pub const serde_options = .{
         .xml_attribute = .{.id},
         .xml_root = "user",
     };
@@ -549,7 +616,7 @@ The module takes over after the distribution handshake. EPMD, node handshakes, c
 
 ## Serde options
 
-Customize serialization behavior by declaring `pub const serde` on your types. All options are resolved at comptime.
+Customize serialization behavior by declaring `pub const serde_options` on your types. All options are resolved at comptime. Legacy `pub const serde` declarations remain supported for backward compatibility, though declaring both on the same type is a compile error.
 
 ### Field renaming
 
@@ -559,7 +626,7 @@ const User = struct {
     first_name: []const u8,
     last_name: []const u8,
 
-    pub const serde = .{
+    pub const serde_options = .{
         .rename = .{ .user_id = "id" },
         .rename_all = serde.NamingConvention.camel_case,
     };
@@ -579,7 +646,7 @@ const User = struct {
     user_id: u64,
     first_name: []const u8,
 
-    pub const serde = .{
+    pub const serde_options = .{
         // Serialize as "id", but accept "user_id" on input
         .rename_serialize = .{ .user_id = "id" },
         // Different case conventions per direction
@@ -602,7 +669,7 @@ Aliases let one field accept several input names during deserialization. They do
 const Config = struct {
     endpoint: []const u8,
 
-    pub const serde = .{
+    pub const serde_options = .{
         .alias = .{ .endpoint = &.{ "url", "uri", "addr" } },
     };
 };
@@ -618,7 +685,7 @@ Aliases combine with `rename` and `rename_all`:
 const User = struct {
     user_id: u64,
 
-    pub const serde = .{
+    pub const serde_options = .{
         .rename = .{ .user_id = "id" },
         .alias = .{ .user_id = &.{ "user_id", "userId", "uid" } },
     };
@@ -639,7 +706,7 @@ const Status = enum {
     inactive,
     in_review,
 
-    pub const serde = .{
+    pub const serde_options = .{
         .rename_all_serialize = serde.NamingConvention.SCREAMING_SNAKE_CASE,
         .rename_all_deserialize = serde.NamingConvention.SCREAMING_SNAKE_CASE,
         .alias = .{ .in_review = &.{ "in_review", "pending_review" } },
@@ -655,7 +722,7 @@ const Command = union(enum) {
     ping: void,
     execute: struct { query: []const u8 },
 
-    pub const serde = .{
+    pub const serde_options = .{
         .tag = serde.UnionTag.internal,
         .tag_field = "type",
         .rename = .{ .execute = "exec" },
@@ -676,7 +743,7 @@ const Secret = struct {
     email: ?[]const u8,
     tags: []const []const u8,
 
-    pub const serde = .{
+    pub const serde_options = .{
         .skip = .{
             .token = serde.SkipMode.always,
             .email = serde.SkipMode.@"null",
@@ -686,10 +753,10 @@ const Secret = struct {
 };
 ```
 
-Directional skip maps can be used in `pub const serde` or an external schema:
+Directional skip maps can be used in `pub const serde_options` or an external schema:
 
 ```zig
-pub const serde = .{
+pub const serde_options = .{
     .skip_serializing = .{ .secret = true },
     .skip_deserializing = .{ .computed = true },
 };
@@ -726,7 +793,7 @@ use the same core field and union rules as format conversion.
 ```zig
 const Strict = struct {
     x: i32,
-    pub const serde = .{
+    pub const serde_options = .{
         .deny_unknown_fields = true,
     };
 };
@@ -745,7 +812,7 @@ const User = struct {
     name: []const u8,
     meta: Metadata,
 
-    pub const serde = .{
+    pub const serde_options = .{
         .flatten = &[_][]const u8{"meta"},
     };
 };
@@ -761,7 +828,7 @@ const Command = union(enum) {
     ping: void,
     execute: struct { query: []const u8 },
 
-    pub const serde = .{
+    pub const serde_options = .{
         // .external (default): {"execute":{"query":"SELECT 1"}}
         // .internal:           {"type":"execute","query":"SELECT 1"}
         // .adjacent:           {"type":"execute","content":{"query":"SELECT 1"}}
@@ -780,7 +847,7 @@ const Status = enum(u8) {
     inactive = 1,
     pending = 2,
 
-    pub const serde = .{
+    pub const serde_options = .{
         .enum_repr = serde.EnumRepr.integer, // serialize as 0, 1, 2
     };
 };
@@ -794,7 +861,7 @@ const Event = struct {
     name: []const u8,
     created_at: i64,
 
-    pub const serde = .{
+    pub const serde_options = .{
         .with = .{
             .created_at = serde.helpers.UnixTimestampMs,
         },
@@ -847,9 +914,9 @@ const compact = try serde.json.toSliceSchema(allocator, point, compact_schema);
 // => {"a":1.0e0,"b":2.0e0}
 ```
 
-A schema accepts the same options as `pub const serde`: `rename`, `rename_all`, `rename_serialize`, `rename_deserialize`, `rename_all_serialize`, `rename_all_deserialize`, `alias`, `skip`, `skip_serializing`, `skip_deserializing`, `default`, `with`, `deny_unknown_fields`, `flatten`, `tag`, `tag_field`, `content_field`, `enum_repr`.
+A schema accepts the same options as `pub const serde_options`: `rename`, `rename_all`, `rename_serialize`, `rename_deserialize`, `rename_all_serialize`, `rename_all_deserialize`, `alias`, `skip`, `skip_serializing`, `skip_deserializing`, `default`, `with`, `deny_unknown_fields`, `flatten`, `tag`, `tag_field`, `content_field`, `enum_repr`.
 
-When a type declares `pub const serde` and you also pass an external schema, the external schema takes priority.
+When a type declares `pub const serde_options` (or legacy `pub const serde`) and you also pass an external schema, the external schema takes priority.
 
 Every format module has the `*Schema` variants: `toSliceSchema`, `toWriterSchema`, `fromSliceSchema`, `fromReaderSchema`, and so on.
 
@@ -1061,8 +1128,9 @@ const result = serde.json.fromSlice(Config, allocator, input) catch |err| switch
 
 ## Format options
 
-Each format has a `fromSliceWith` entry point that takes format-specific
-deserialize options. JSON also takes serializer options through `toSliceWith`.
+JSON, MessagePack, ETF, YAML, TOON and CSV provide a `fromSliceWith` entry
+point for format-specific options or a dialect. JSON also takes serializer
+options through `toSliceWith`.
 
 ### JSON (`serde.json.DeserializeOptions`)
 
@@ -1076,6 +1144,29 @@ const val = try serde.json.fromSliceWith(Config, allocator, input, .{
 
 The defaults reject input that violates RFC 8259. Set `lenient_null_to_zero` to
 read JSON `null` as `0` for non-optional numeric fields.
+
+### MessagePack (`serde.msgpack.DeserializeOptions`)
+
+```zig
+const Record = struct { id: u8 };
+const input = [_]u8{ 0x81, 0xa2, 'i', 'd', 7 };
+const value = try serde.msgpack.fromSliceWith(Record, allocator, &input, .{
+    .max_depth = 1, // a single typed map is allowed
+});
+// value.id == 7
+```
+
+Typed maps, arrays and tagged-union maps are limited to 256 nesting levels
+by default. A deeper typed value returns `error.MaxDepthExceeded`. Use a
+lower limit on small thread stacks or with types that have large stack
+frames, and raise it only for trusted input with adequate stack space.
+The limit counts typed container nesting, not bytes of stack usage.
+`fromSliceWithSchema` accepts the same options and an external schema.
+
+Unknown values, including MessagePack extension values, are skipped
+iteratively without consuming the typed nesting limit. This does not add
+typed extension or timestamp decoding. A struct that denies unknown fields
+still rejects those fields.
 
 ### YAML (`serde.yaml.DeserializeOptions`)
 
@@ -1129,6 +1220,14 @@ previously parsed silently:
 CSV `fromSlice` is also stricter: a data row with fewer fields than the header
 errors. Pass a dialect with `.strict_field_count = false` to retain legacy
 behavior.
+
+In v1.3.0, MessagePack rejects typed nesting beyond the default limit of 256.
+For trusted, legitimately deeper inputs, pass `.max_depth` through
+`serde.msgpack.fromSliceWith` or `fromSliceWithSchema`. Callers that
+exhaustively switch on MessagePack deserialization errors may need to handle
+`error.MaxDepthExceeded`. The legacy type-level `serde` declaration remains
+supported; migrate to `serde_options` at your convenience, but keep only one
+of the two declarations on a type.
 
 ## Performance
 

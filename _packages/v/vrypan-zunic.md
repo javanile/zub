@@ -1,21 +1,25 @@
 ---
 title: zunic
-description: Allocation-free Unicode primitives for Zig
+description: "Allocation-free Unicode primitives for Zig: graphemes, display width, word breaks, case folding, normalization."
 license: MIT
 author: vrypan
 author_github: vrypan
 repository: https://github.com/vrypan/zunic
 keywords:
-date: 2026-09-13
-updated_at: 2026-09-13T13:53:10+00:00
-last_sync: 2026-09-13T13:53:10Z
+  - grapheme
+  - unicode
+  - utf8
+date: 2026-11-30
+category: systems
+updated_at: 2026-11-30T21:45:04+00:00
+last_sync: 2026-11-30T21:45:04Z
 package_kind: hybrid
 has_library: true
 has_binary: true
 has_distributable_binary: true
-binary_count: 1
-distributable_binary_count: 1
-multiple_binaries: false
+binary_count: 5
+distributable_binary_count: 5
+multiple_binaries: true
 is_sponsor: false
 sync_priority: normal
 sync_source: zigistry
@@ -24,7 +28,8 @@ permalink: /packages/vrypan/zunic/
 
 # zunic
 
-Allocation-free Unicode primitives for Zig 0.16.0 or later.
+Zunic **v0.6.1** provides allocation-free Unicode primitives for Zig 0.17.0
+or later.
 
 Measure width, iterate graphemes and words, stream grapheme decisions, fold
 case, query Unicode properties, wrap text, find line endings, trim whitespace,
@@ -49,22 +54,25 @@ and normalize Unicode.
 - **Zig only.** No external libraries.
 - **Tested.** Tests cover Unicode rules, fast paths, and edge cases.
 
-Zunic has two basic entry points:
+Zunic has three basic entry points:
 
 - Use [`zunic.cp(value)`](docs/codepoint/README.md) when you already have a
   Unicode codepoint in a `u21` and want its properties, isolated width, case
-  mapping, numeric value, or decomposition.
+  mapping, numeric value, decomposition, or bidirectional properties.
 - Use [`zunic.text(bytes)`](docs/text/README.md) when you have UTF-8 bytes and
   want to iterate codepoints, graphemes, or words, measure or wrap text, find
   line endings, trim whitespace, or normalize the text.
+- Use [`zunic.reader(input)`](docs/reader/README.md) when UTF-8 arrives through
+  a buffered `std.Io.Reader` and you want strict incremental codepoint decoding
+  or grapheme updates.
 
-Neither constructor allocates or validates its input. Property lookups and
-text operations perform the work when called.
+None of these constructors allocate or validate their input. Property lookups,
+text operations, and Reader decoding perform the work when called.
 
 ## Install
 
 ```sh
-zig fetch --save git+https://github.com/vrypan/zunic.git#v0.4.0
+zig fetch --save git+https://github.com/vrypan/zunic.git#v0.6.1
 ```
 
 In your application's `build.zig`:
@@ -171,6 +179,7 @@ See [docs/](docs/README.md) for signatures, return values, examples, and
 implementation decisions:
 
 [Text view](docs/text/README.md) ·
+[Reader view](docs/reader/README.md) ·
 [API overview](docs/README.md#api-overview) ·
 [Changelog](CHANGELOG.md)
 
@@ -183,7 +192,7 @@ Run `make -C bench-vs-rust build`, `test`, or `bench` from a source checkout.
 Cargo fetches the pinned Rust dependencies when needed.
 
 The like-for-like Zig comparison against uucode lives in
-[bench-vs-uucode/](bench-vs-uucode/README.md). Its 15 benchmark classes cover
+[bench-vs-uucode/](bench-vs-uucode/README.md). Its 18 benchmark classes cover
 UTF-8 decoding, grapheme segmentation and width, fused terminal properties,
-case operations, numeric and normalization facts, streaming grapheme
-boundaries, and Ghostty's scalar-width composition.
+case operations, numeric, normalization, script, and bidirectional facts,
+streaming grapheme boundaries, and Ghostty's scalar-width composition.
