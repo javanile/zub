@@ -8,10 +8,10 @@ repository: https://github.com/pedronaugusto/morse
 keywords:
   - ansi-escape-codes
   - terminal
-date: 2026-11-11
+date: 2026-12-10
 category: tooling
-updated_at: 2026-11-11T14:57:02+00:00
-last_sync: 2026-11-11T14:57:02Z
+updated_at: 2026-12-10T18:10:27+00:00
+last_sync: 2026-12-10T18:10:27Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -33,10 +33,10 @@ input split across reads.
 
 ## Install
 
-Requires Zig 0.17.0. Fetch with `zig fetch --save
-git+https://github.com/pedronaugusto/morse`, then obtain the `morse` module through
-`b.dependency` and add it to your executable's imports. Forward your target and optimize
-settings.
+Requires Zig 0.17.1. Fetch with
+`zig fetch --save "git+https://github.com/pedronaugusto/morse#v0.11.0"`, then obtain the
+`morse` module through `b.dependency` and add it to your executable's imports. Forward
+your target and optimize settings.
 
 ## Stability
 
@@ -58,7 +58,7 @@ var writer: std.Io.Writer = .fixed(&output);
 const heading: morse.Style = .{ .bold = true, .fg = .ansi(.cyan) };
 const body: morse.Style = .{ .fg = .ansi(.cyan) };
 
-try morse.cursorTo(&writer, 1, 1);
+try morse.cursorTo(&writer, .{ .row = 1, .col = 1 });
 try morse.setStyle(&writer, heading);
 try writer.writeAll("morse");
 try morse.diffStyle(&writer, heading, body);
@@ -76,9 +76,84 @@ const mouse = (events.next() orelse return error.MissingMouse).mouse;
 ```
 <!-- END GENERATED -->
 
+### Colours and keys in a configuration
+
+```zig
+const accent = try morse.Color.parse("#ff8800"); // or "bright_red", "208", "default"
+try morse.setStyle(w, .{ .fg = accent });
+
+const save = try morse.Shortcut.parse("Ctrl+S"); // or "shift+tab", "f5", "super+left_shift"
+if (event.key.matches(save.key, save.mods)) try document.save();
+try w.print("{f} saves", .{save}); // ctrl+s saves
+```
+
+`Color.fromText` and `Shortcut.fromText` also give the place of a mistake. Every value
+written is read back as the same value.
+
+### A notice with buttons
+
+```zig
+try morse.notice.show(w, .{
+    .id = "build",
+    .title = "The build failed",
+    .buttons = &.{ "Show the log", "Again" },
+    .report_click = true,
+});
+```
+
+The terminal answers on the input stream, and `KeyParser` hands it over as a `Reply`:
+
+```zig
+.notice => |report| switch (report.kind) {
+    .activated => |button| try pressed(report.id(), button), // null for the notice itself
+    else => {},
+},
+```
+
+A later notice with the same `id` replaces it, and `notice.close` takes it back.
+
+### The clipboard by type
+
+```zig
+try morse.typed_clipboard.write(w, &.{
+    .{ .type = "image/png", .data = png },
+    .{ .type = "text/plain", .data = path },
+}, .{});
+try morse.typed_clipboard.request(w, &.{"image/png"}, .{});
+```
+
+The answers arrive as `Reply.typed_clipboard`, a packet at a time:
+
+```zig
+.typed_clipboard => |report| switch (report.status) {
+    .data => try contents.appendSlice(gpa, try decoder.decode(report.data(), &buffer)),
+    .done => try finished(),
+    .ok => {},
+    else => |why| try refused(why),
+},
+```
+
+Give `KeyParser` a buffer of `typed_clipboard.parser_buffer_len` bytes to hold them.
+`clipboardWrite` and `clipboardRequest` stay the way to a terminal that knows only text.
+
+### Inside tmux or screen
+
+```zig
+var buffer: [4352]u8 = undefined;
+var outside: morse.Passthrough = .init(w, &.{.tmux}, &buffer);
+try morse.clipboardWrite(&outside.writer, .clipboard, "copied");
+try outside.writer.flush();
+```
+
+A multiplexer keeps the sequences it does not know. `Passthrough` wraps them so that it
+hands them on to the terminal it runs in; tmux does so with `allow-passthrough` on.
+Text and anything else that is no whole sequence is refused, and through screen, which
+keeps one byte of each character, so is a sequence that is not all ASCII.
+
+
 ## Design
 
-The library uses `std` and aegis scalar types and allocates no storage of its own. The conformance build
+The library uses `std` and aegis and allocates no storage of its own. The conformance build
 under `conformance/` pins a Ghostty emulator in a manifest of its own to check terminal
 behaviour; morse's manifest does not name it, so no build of a program on morse fetches
 or compiles it. Writers take a `*std.Io.Writer` and leave flushing to the caller.
@@ -92,7 +167,8 @@ replies independent of the read buffer.
 default state; `diffStyle` writes the changes between two known styles. `Color.fit`
 and `Style.fit` turn colours into the nearest a terminal with 256 colours, sixteen or
 none can show; the caller says which it has. Cursor and erase
-commands use typed parameters. `cost` counts what the style, cursor, erase, repeat, mode,
+commands use typed parameters: `cursorTo` takes a `Position`, the row and column
+`parseCursorPosition` returns. `cost` counts what the style, cursor, erase, repeat, mode,
 hyperlink, text-size, key, sixel and iTerm2 writers would write, through
 the code that writes it.
 `applySgr` reads a style change back into a `Style`, `parseHyperlink` and
@@ -100,14 +176,15 @@ the code that writes it.
 `parseControlString` frame sequences, for a program that reads what was written.
 `strip` and `Stripper` take the sequences and C1 controls out of output on
 the same framers, whole or a read at a time, keeping C0 controls.
-Text-bearing control sequences reject C0 controls and DEL before writing; `printable`
+Text-bearing control sequences reject C0 and C1 controls and DEL before writing; `printable`
 explicitly strips them into a supplied buffer.
 
 `KeyParser` frames legacy and kitty keys, win32 input sequences, paste, focus, resize,
 mouse reports and replies in one stream. An unknown framed sequence becomes
-`Event.unhandled`. A lone ESC stays undecided until more input or `flush`, and
-`undecided` says when it is; the application decides when to settle it. Whole-sequence parsers return null for
-unrecognized or malformed input.
+`Event.unhandled`. A lone ESC, or an ESC and the byte that introduces a sequence, stays
+undecided until more input or `flush`, and `undecided` says when it is; the application
+decides when to settle it. Whole-sequence parsers return null for unrecognized or
+malformed input.
 
 `encodeKey` goes the other way, for a program that stands where a terminal
 stands: it writes a `KeyEvent` as the bytes a terminal sends for it, given
@@ -118,11 +195,12 @@ both with ghostty's encoder and names where kitty and ghostty differ. With
 every kitty flag set, `KeyParser` reads back what `encodeKey` wrote as the
 key it was written from.
 
-`ConsoleDecoder` accepts Windows console records without reading a console handle. It
+`console.Decoder` accepts Windows console records without reading a console handle. It
 maintains keyboard and mouse state, including held Ctrl records and UTF-16 surrogate
 pairs. Release events are available when the input protocol reports them.
 
-Graphics commands cover kitty image transmission, placement and deletion.
+`graphics` holds the kitty graphics protocol: image transmission, placement and
+deletion, animation, Unicode placeholders and the terminal's response.
 `sixel` writes an image as a sixel string from palette indices or RGBA and
 a caller's palette of up to 256 colours, a band at a time from a fixed block
 of stack; `itermImage` and `itermImageMultipart` send a file as iTerm2's
@@ -149,8 +227,9 @@ caller supplies deadlines because a terminal need not answer.
 
 ## Built with
 
-- [Zig](https://ziglang.org) 0.17.0 and its standard library; nothing else is
-  linked into the module.
+- [Zig](https://ziglang.org) 0.17.1 and its standard library.
+- [aegis](https://github.com/pedronaugusto/aegis), for units, checked integers and
+  assertions: the one package the module imports. The module links nothing.
 - [bay](https://github.com/pedronaugusto/bay) runs morse's development.
   [shakedown](https://github.com/pedronaugusto/shakedown) (test support and
   benchmark measurement) and [preflight](https://github.com/pedronaugusto/preflight)
@@ -164,7 +243,7 @@ caller supplies deadlines because a terminal need not answer.
 Local build scripts clear `.zig-cache/{o,h,z,tmp}` above the measured cap through preflight; run `bay cache` before direct Zig builds (only a rebuild is lost).
 
 `bay test` runs `bay lint` first, then the unit suite and both examples, in
-Debug by default; `-Dci-lint=false` leaves the lint step out. Tests check writer bytes,
+Debug by default; `-Dci-lint=false` leaves glint out of the lint step. Tests check writer bytes,
 malformed input, split framing, console records and parser round trips.
 `bay examples` runs the examples separately; `bay check` compiles the tests
 and examples without running them. `bay check-consumer`, part of lint, builds a
@@ -179,29 +258,28 @@ bounds remain unit tests. Timing results have no pass/fail ceilings.
 
 The executable accepts `--row <prefix>` and `--smoke`. Units name the work
 performed: calls, moves, images or bytes; sample values are always nanoseconds per
-unit. A smoke image is 32×32 RGBA; a measured image is 512×512. The parser grid
-keeps two input streams, three buffer sizes and four read sizes.
+unit. A smoke image is 32×32 RGBA; a measured image is 512×512. The parser rows
+cover two input streams, three buffer sizes and four read sizes.
 
 `bay bench-ab -- --base <commit> --program budgets --row <prefix> --pairs 5`
-uses preflight's interleaved runner and shakedown's comparison. Both revisions must
-already implement `bench-build` and JSONL row selection; revisions before this
-migration use the old tab-separated output and cannot be compared by that command.
+runs the two revisions in turn and compares them with shakedown. Both must have
+`bench-build` and select rows by name.
 
-[CI](.github/workflows/ci.yml) runs in tiers. The fast tier runs the source checks and
-the Debug suite on `ubuntu-latest`; the merge tier, on the candidate for `main`, adds
-the Debug suite on `macos-latest` and `windows-latest`; the release tier, before a cut,
-runs tests and examples in Debug and ReleaseSafe on all three, plus ReleaseFast on Ubuntu,
-compiles ReleaseSmall on Ubuntu, and runs the hardened profile: `bay hardened` (the suite
-with safety on and `std.testing.allocator` on shakedown's quarantine), `bay hardened-fuzz`
-(the properties under Zig's fuzzer) and, on x86_64 or aarch64 Linux, `bay hardened-tsan`
-(the suite under ThreadSanitizer). Source jobs check formatting, cast reasons and the clock
-policy.
+[CI](.github/workflows/ci.yml) runs in tiers. A pull request, a push to a `land/`
+branch and a weekly run on `main` take the `ci` tier: the source checks on Ubuntu, the
+Debug suite on Ubuntu, macOS and Windows, and the conformance build under `conformance/`
+(`bay conformance` locally) on Ubuntu and macOS. A push that changes only documentation
+runs nothing.
 
-Compile-only jobs cover `x86_64-linux-gnu`, `aarch64-linux-gnu`, `x86_64-windows-gnu`,
-`aarch64-windows-gnu`, `x86_64-macos` and `aarch64-macos`. Separate Ubuntu and macOS
-jobs run the conformance build under `conformance/` (`bay conformance` locally)
-on pull requests and merge or release dispatches, not on pushes to `main`. The merge and release
-tiers also run the Debug suite on Zig master on Ubuntu; it never blocks.
+The release tier runs before a tag: the source checks, the suite in Debug on Ubuntu, in
+ReleaseSafe on all three and in ReleaseFast on Ubuntu, and `bay hardened`, the suite with
+safety on and `std.testing.allocator` on shakedown's quarantine. It compiles the tests and
+examples for `x86_64-linux-gnu`, `aarch64-linux-gnu`, `x86_64-windows-gnu`,
+`aarch64-windows-gnu`, `x86_64-macos` and `aarch64-macos`.
+
+A nightly run adds arm64 Linux and Windows, riscv64 Linux under QEMU, x86_64 FreeBSD in
+a virtual machine, coverage, the suite under ThreadSanitizer (`bay hardened-tsan`) and the
+properties under Zig's fuzzer (`bay hardened-fuzz`).
 
 ## Licence
 

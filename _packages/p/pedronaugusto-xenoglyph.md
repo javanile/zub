@@ -8,10 +8,10 @@ repository: https://github.com/pedronaugusto/xenoglyph
 keywords:
   - text
   - unicode
-date: 2026-11-12
+date: 2026-12-26
 category: systems
-updated_at: 2026-11-12T15:10:09+00:00
-last_sync: 2026-11-12T15:10:09Z
+updated_at: 2026-12-26T14:02:11+00:00
+last_sync: 2026-12-26T14:02:11Z
 package_kind: hybrid
 has_library: true
 has_binary: true
@@ -27,36 +27,37 @@ permalink: /packages/pedronaugusto/xenoglyph/
 
 # xenoglyph
 
-xenoglyph handles Unicode text in Zig: grapheme clusters, forward and
-backward, words and sentences (UAX #29), line break opportunities (UAX #14),
-normalization (UAX #15), NFKC_Casefold and NFKC_Simple_Casefold, case mapping, folding and caseless
-matching, how many terminal cells text takes, internationalized domain names
-(UTS #46, and IDNA2008's validity as written) and Punycode, bidirectional text (UAX #9) for layout, the
-character properties those rest on, from the
-Unicode Character Database 18.0.0, collation in CLDR's root order (UTS #10),
-the security mechanisms of UTS #39 (confusables, mixed scripts, restriction
-levels and the spoof checks), and the legacy character encodings of the WHATWG
-Encoding Standard both ways. Nothing in it
-allocates, nothing holds global state, and every call builds for a target with
-no operating system.
+xenoglyph handles Unicode text in Zig: grapheme clusters, forward and backward,
+words and sentences (UAX #29), line break opportunities (UAX #14),
+normalization (UAX #15), NFKC_Casefold and NFKC_Simple_Casefold, case mapping,
+folding and caseless matching, how many terminal cells text takes,
+internationalized domain names (UTS #46, and IDNA2008's validity as written)
+and Punycode, bidirectional text (UAX #9) for layout, the character properties
+those rest on, from the Unicode Character Database 18.0.0, collation in CLDR's
+root order or a language's own (UTS #10) and finding text without case or
+accents by it, the security mechanisms of UTS #39 (confusables, mixed
+scripts, restriction levels and the spoof checks), and the legacy character
+encodings of the WHATWG Encoding Standard both ways. Nothing in it allocates,
+nothing holds global state, and every call builds for a target with no
+operating system.
 
 Work in progress.
 
 ## Install
 
-Requires Zig 0.17.0. Fetch with `zig fetch --save
-git+https://github.com/pedronaugusto/xenoglyph`, then obtain the `xenoglyph`
-module through `b.dependency` and add it to your executable's imports.
-xenoglyph depends on the std-only [aegis](https://github.com/pedronaugusto/aegis)
-safety library, and on nothing else: a project that depends on it builds no
-generator and reads no Unicode data files. The tables are Zig source in the
-package.
+Requires Zig 0.17.1. Fetch with
+`zig fetch --save "git+https://github.com/pedronaugusto/xenoglyph#v0.8.0"`, then
+obtain the `xenoglyph` module through `b.dependency` and add it to your
+executable's imports. xenoglyph depends on the std-only
+[aegis](https://github.com/pedronaugusto/aegis) safety library, and on nothing
+else: a project that depends on it builds no generator and reads no Unicode data
+files. The tables are Zig source in the package.
 
 ## Stability
 
-xenoglyph is 0.x and tracks Zig 0.17.x. A breaking change comes only in a minor release
-(0.5 to 0.6), with a CHANGELOG entry saying what changed and what to write instead; a
-patch release never breaks.
+xenoglyph is 0.x and tracks Zig 0.17.x. A breaking change comes only in a minor
+release (0.5 to 0.6), with a CHANGELOG entry saying what changed and what to
+write instead; a patch release never breaks.
 
 ## Usage
 
@@ -79,6 +80,29 @@ while (clusters.next()) |cluster| {
 std.debug.assert(count == 4);
 // Terminal columns: each of the four is 2, 2, 1 and 2, and a space 1.
 std.debug.assert(xenoglyph.width.string(text, .{}).eql(.fromRaw(10)));
+```
+<!-- END GENERATED -->
+
+Text cut to a width, and written in a field of one:
+
+<!-- BEGIN GENERATED zig build docs -- columns -->
+```zig
+const xenoglyph = @import("xenoglyph");
+
+const width = xenoglyph.width;
+// What fits five columns: a wide character is not cut in half.
+const title = "\u{65e5}\u{672c}\u{8a9e} text";
+const part = width.prefix(title, .fromRaw(5), .{});
+std.debug.assert(std.mem.eql(u8, part.span.of(title), "\u{65e5}\u{672c}"));
+std.debug.assert(part.columns.eql(.fromRaw(4)));
+// A field of eight: cut with a mark, or filled with spaces.
+var out: [64]u8 = undefined;
+var w: std.Io.Writer = .fixed(&out);
+_ = try width.fit(&w, title, .fromRaw(8), .{ .mark = "\u{2026}" }, .{});
+std.debug.assert(std.mem.eql(u8, w.buffered(), "\u{65e5}\u{672c}\u{8a9e} \u{2026}"));
+w = .fixed(&out);
+_ = try width.fit(&w, "12.50", .fromRaw(8), .{ .pad = .before }, .{});
+std.debug.assert(std.mem.eql(u8, w.buffered(), "   12.50"));
 ```
 <!-- END GENERATED -->
 
@@ -131,6 +155,25 @@ std.debug.assert(std.mem.eql(u8, sentences.next().?, "It works. "));
 ```
 <!-- END GENERATED -->
 
+Both backward, and from any offset:
+
+<!-- BEGIN GENERATED zig build docs -- stepping -->
+```zig
+const xenoglyph = @import("xenoglyph");
+
+const text = "Open file.txt, please. Thanks!";
+// The word under a pointer, from any byte of it.
+const under = xenoglyph.word.spanAt(text, .fromRaw(8)).?;
+std.debug.assert(std.mem.eql(u8, under.of(text), "file.txt"));
+// The word left of a cursor, over what is no word.
+var it: xenoglyph.word.Iterator = .initAt(text, .fromRaw(15));
+while (it.prev()) |segment| if (xenoglyph.word.isWordLike(segment)) break;
+std.debug.assert(it.offset().eql(.fromRaw(5)));
+// The sentence a byte is in, and where it starts.
+std.debug.assert(xenoglyph.sentence.boundaryBefore(text, .fromRaw(text.len)).eql(.fromRaw(23)));
+```
+<!-- END GENERATED -->
+
 Properties are one lookup each:
 
 <!-- BEGIN GENERATED zig build docs -- properties -->
@@ -167,6 +210,20 @@ for ([_][]const u8{ "A ", "(quick) ", "test", "\u{2014}", "costs ", "$12.50.\n" 
 ```
 <!-- END GENERATED -->
 
+Lines by the choices CSS gives, for Chinese, Japanese and Korean:
+
+<!-- BEGIN GENERATED zig build docs -- wrapping -->
+```zig
+const xenoglyph = @import("xenoglyph");
+
+// Korean breaks at spaces only, as CSS's `word-break: keep-all` has it.
+const text = "\u{d55c}\u{ad6d}\u{c5b4} \u{bb38}\u{c7a5}";
+var it: xenoglyph.line.Iterator(.{ .words = .keep_all }) = .init(text);
+std.debug.assert(std.mem.eql(u8, it.next().?, "\u{d55c}\u{ad6d}\u{c5b4} "));
+std.debug.assert(std.mem.eql(u8, it.next().?, "\u{bb38}\u{c7a5}"));
+```
+<!-- END GENERATED -->
+
 Normal forms and case, written to any `std.Io.Writer`, and caseless matching:
 
 <!-- BEGIN GENERATED zig build docs -- transform -->
@@ -176,11 +233,11 @@ const xenoglyph = @import("xenoglyph");
 var out: [64]u8 = undefined;
 var w: std.Io.Writer = .fixed(&out);
 // "e" and a combining acute compose to "é"; "ﬁ" stays, as it is canonical.
-try xenoglyph.normalize.write(.nfc, "cafe\u{301} \u{fb01}", &w);
+try xenoglyph.normalize.write(&w, .nfc, "cafe\u{301} \u{fb01}");
 std.debug.assert(std.mem.eql(u8, w.buffered(), "caf\u{e9} \u{fb01}"));
 std.debug.assert(xenoglyph.normalize.equal(.nfkc, "\u{fb01}", "fi"));
 w = .fixed(&out);
-try xenoglyph.case.write(.upper, "stra\u{df}e", &w, .{});
+try xenoglyph.case.write(&w, .upper, "stra\u{df}e", .{});
 std.debug.assert(std.mem.eql(u8, w.buffered(), "STRASSE"));
 std.debug.assert(xenoglyph.case.equal(.default, "Ma\u{df}e", "MASSE", .{}));
 // Canonical caseless match normalizes too; identifier caseless match
@@ -188,10 +245,13 @@ std.debug.assert(xenoglyph.case.equal(.default, "Ma\u{df}e", "MASSE", .{}));
 std.debug.assert(xenoglyph.case.equal(.canonical, "\u{212b}NGSTR\u{f6}M", "a\u{30a}ngstro\u{308}m", .{}));
 std.debug.assert(xenoglyph.case.equal(.identifier, "\u{2167}_val\u{ad}ue", "viii_VALUE", .{}));
 w = .fixed(&out);
-try xenoglyph.normalize.write(.nfkc_casefold, "\u{fb01}LE\u{2460}", &w);
+try xenoglyph.normalize.write(&w, .nfkc_casefold, "\u{fb01}LE\u{2460}");
 std.debug.assert(std.mem.eql(u8, w.buffered(), "file1"));
 w = .fixed(&out);
-try xenoglyph.case.write(.lower, "D\u{130}YARBAKIR", &w, .{ .language = .turkic });
+try xenoglyph.normalize.stripAccents(&w, "Cr\u{e8}me br\u{fb}l\u{e9}e");
+std.debug.assert(std.mem.eql(u8, w.buffered(), "Creme brulee"));
+w = .fixed(&out);
+try xenoglyph.case.write(&w, .lower, "D\u{130}YARBAKIR", .{ .language = .turkic });
 std.debug.assert(std.mem.eql(u8, w.buffered(), "diyarbak\u{131}r"));
 ```
 <!-- END GENERATED -->
@@ -255,21 +315,35 @@ const sjis = xenoglyph.encoding.forLabel(" Shift_JIS ").?;
 // UTF-8 or UTF-16 instead, and `decode` returns what it used.
 var text: [64]u8 = undefined;
 var w: std.Io.Writer = .fixed(&text);
-std.debug.assert(try xenoglyph.encoding.decode(sjis, "\x93\xfa\x96\x7b", &w, .{}) == .shift_jis);
+std.debug.assert(try xenoglyph.encoding.decode(&w, sjis, "\x93\xfa\x96\x7b", .{}) == .shift_jis);
 std.debug.assert(std.mem.eql(u8, w.buffered(), "\u{65e5}\u{672c}"));
 // Encoding back: a code point windows-1252 lacks is written as an HTML
 // reference, as a form submission does; `.fatal` stops at it instead.
 var bytes: [64]u8 = undefined;
 var b: std.Io.Writer = .fixed(&bytes);
-try xenoglyph.encoding.encode(.windows_1252, "caf\u{e9} \u{65e5}", &b, .{});
+try xenoglyph.encoding.encode(&b, .windows_1252, "caf\u{e9} \u{65e5}", .{});
 std.debug.assert(std.mem.eql(u8, b.buffered(), "caf\xe9 &#26085;"));
 // A stream decodes in pieces of any size: a character split between
 // two pieces is held until the second.
 var decoder: xenoglyph.encoding.Decoder = .init(.gb18030, .{});
 w = .fixed(&text);
-try decoder.decode("\x81\x30", false, &w);
-try decoder.decode("\x81\x30", true, &w);
+try decoder.decode(&w, "\x81\x30", false);
+try decoder.decode(&w, "\x81\x30", true);
 std.debug.assert(std.mem.eql(u8, w.buffered(), "\u{80}"));
+```
+<!-- END GENERATED -->
+
+The encoding of bytes that do not say it, as a guess:
+
+<!-- BEGIN GENERATED zig build docs -- guessing -->
+```zig
+const xenoglyph = @import("xenoglyph");
+
+// Bytes nothing names the encoding of, and what the guess rests on.
+const guess = xenoglyph.guess.encoding("\xcf\xf0\xe8\xe2\xe5\xf2, \xec\xe8\xf0", .{});
+std.debug.assert(guess.encoding == .windows_1251);
+std.debug.assert(guess.basis == .reading);
+std.debug.assert(xenoglyph.guess.encoding("caf\u{e9}", .{}).basis == .valid_utf_8);
 ```
 <!-- END GENERATED -->
 
@@ -290,8 +364,39 @@ std.debug.assert(order("di Silva", "diSilva", .{ .alternate = .shifted }) == .eq
 // A sort key: bytes that compare as the texts do, for an index.
 var key: [64]u8 = undefined;
 var w: std.Io.Writer = .fixed(&key);
-try xenoglyph.collation.sortKey("c\u{f4}te", &w, .{});
+try xenoglyph.collation.sortKey(&w, "c\u{f4}te", .{});
 std.debug.assert(w.buffered().len > 0);
+```
+<!-- END GENERATED -->
+
+The order of a language, from its rules in CLDR's syntax:
+
+<!-- BEGIN GENERATED zig build docs -- tailoring -->
+```zig
+const xenoglyph = @import("xenoglyph");
+
+// Spanish has a letter ñ after n; the rules are CLDR's, or your own.
+var room: xenoglyph.tailoring.Room(8) = .{};
+const spanish = try xenoglyph.tailoring.parse("&N<\u{f1}<<<\u{d1}", &.{}, room.buffers(), null);
+const compare = xenoglyph.collation.compare;
+std.debug.assert(compare("ca\u{f1}a", "canto", .{}) == .lt);
+std.debug.assert(compare("ca\u{f1}a", "canto", spanish.options()) == .gt);
+```
+<!-- END GENERATED -->
+
+Finding text without regard to case or accents:
+
+<!-- BEGIN GENERATED zig build docs -- finding -->
+```zig
+const xenoglyph = @import("xenoglyph");
+
+// Without case or accents; the match is a span of the text.
+const text = "R\u{e9}sum\u{e9} of M. Stra\u{df}er";
+const loose: xenoglyph.collation.Options = .{ .strength = .primary };
+const found = xenoglyph.collation.find(text, "resume", loose).?;
+std.debug.assert(std.mem.eql(u8, found.of(text), "R\u{e9}sum\u{e9}"));
+std.debug.assert(xenoglyph.collation.find(text, "strasser", loose) != null);
+std.debug.assert(xenoglyph.collation.find(text, "strasser", .{}) == null);
 ```
 <!-- END GENERATED -->
 
@@ -367,8 +472,17 @@ punctuation between words. The rules that look past the boundary they decide
 (WB6, WB7b, WB12, and SB8, which can look far ahead for a lowercase letter)
 read ahead at most to the next character that decides them, and SB8's answer
 is kept for every position it covers, so every pass is linear in the text.
-For each pair of word classes, whether the answer can depend on more context
-is worked out at compile time; most pairs are a table read.
+For each pair of word classes a table in `word.zig` holds the answer, or that it
+depends on more context, and the suite asks the rules every entry again; most
+pairs are a table read.
+
+Backward they are the same boundaries, by the same rules, and stepping back over
+a whole text is linear too. A word boundary is decided from the two characters
+beside it and, where those do not settle it, the class before them, what WB4
+ignores passed over; regional indicators are counted once for a run. A sentence
+can only end after a paragraph separator or after what follows a terminator, so
+the text is read back to one of them and forward again through what follows it.
+`boundaryBefore` and `spanAt` take any offset, inside a character too.
 
 The default rules do not keep every word and sentence boundary on a cluster
 boundary: a word boundary falls inside a cluster after a Prepend (`U+0600`), before
@@ -383,7 +497,7 @@ one U+FFFD and takes only its own bytes, as the Unicode Standard recommends
 ### Line breaking
 
 Line break opportunities follow UAX #14's default rules LB1 to LB31 for Unicode
-18.0.0, with no tailoring, and with LB1's default resolution of the classes it
+18.0.0, and with LB1's default resolution of the classes it
 leaves open: AI, SG and XX are AL, SA is CM for a mark and AL otherwise, CJ is
 NS. A segment ends where a line may break; `Break.mandatory` is set where it
 ends with a hard line break (BK, CR, LF, NL). What the rules read behind a
@@ -394,6 +508,20 @@ read ahead, at most two items, is read only when a rule asks, so a pass is
 linear. The iterator carries that context from one segment to the next, since
 LB15a, LB19a, LB20a and LB21a read the item before a break. Fitting segments to
 a width is the caller's: `width.string` measures each.
+
+`line.Iterator(options)` takes the two choices CSS Text 3 gives, at compile
+time; the defaults are the rules above. `strictness` is `line-break`: `.strict`,
+`.normal`, or `.loose`, which lets a line begin with a small kana, a prolonged
+sound mark, an iteration mark, or a hyphen after an ideograph, and breaks
+between leaders. With `chinese_or_japanese`, which the text's language says,
+`.normal` lets a line begin with the wave dash and the kana double hyphen, and
+`.loose` with centered punctuation and wide suffixes, and end with a wide
+prefix. Small kana are `.loose`'s alone as in CSS Text 3 since August 2026; UAX
+#14 and older CSS give them to `normal`. `words` is `word-break`: `.break_all`
+reads letters and digits as ideographs and breaks between any two of different
+clusters, `.keep_all` breaks between no two letters, digits or ideographs. A
+program that keeps the defaults links none of the properties the options read.
+`anywhere` is `graphemes`.
 
 ### Bidirectional text
 
@@ -416,18 +544,18 @@ order, left to right; `Line.visual()` gives each code point's offset in display
 order. L3 is left to the shaper, as UAX #9 allows; L4 is `bidi.mirror`, the
 glyph an odd level shows.
 
-Every offset is a byte offset into the caller's text, the offsets `lines`
-gives its breaks at and `graphemes` its clusters, so an engine keeps one set.
-Nothing is allocated: the caller gives `Buffers`, a level and a 4-byte
-`Scratch` slot for each byte of the paragraph (a paragraph of up to 16 MiB).
-The algorithm runs on one representation, a slot per byte holding each code
-point's class at its first byte, the bytes after it skipped as X9 skips what it
-removes. An isolate initiator is linked to its matching PDI through the slots,
-and an opening bracket to its closing one, so an isolating run sequence is
-followed from one level run to the next without being built, and no rule is
-quadratic in the paragraph. The same rules run on a list of classes
-(`resolveClasses`, `reorderClasses`), which is how BidiTest.txt states its
-cases.
+Every offset is a byte offset into the caller's text, the offsets `lines` gives
+its breaks at and `graphemes` its clusters, so an engine keeps one set. Nothing
+is allocated: the caller gives `Buffers`, a level and a 4-byte `Scratch` slot
+for each byte of the paragraph (a paragraph of up to 16 MiB). The algorithm
+runs on one representation, a slot per byte in which a run of code points of
+one class is one unit: its first byte holds the class, and the bytes after it
+are skipped as X9 skips what it removes. An isolate initiator is linked to its
+matching PDI through the slots, and an opening bracket to its closing one, so
+an isolating run sequence is followed from one level run to the next without
+being built, and no rule is quadratic in the paragraph. The same rules run on a
+list of classes (`resolveClasses`, `reorderClasses`), which is how BidiTest.txt
+states its cases.
 
 ### Encodings
 
@@ -449,13 +577,13 @@ how many bytes it read; BOM handling is the standard's three ways (sniff, UTF-8
 only, none), and `decode` returns the encoding a BOM chose. An encoder in
 `.html` mode writes a code point its encoding lacks as `&#N;`, as a form
 submission does, and in `.fatal` mode stops at it and names it. Output goes to
-a `std.Io.Writer` the caller gives; nothing is allocated. ASCII runs are
-copied sixteen bytes at a time, and while a decoder holds nothing the
-sequences that decode whole are read at once (a single-byte encoding's bytes
-through one compile-time table of their UTF-8), the standard's steps taking
-over at an error, a split sequence or an escape. Single-byte encoders are
-built at compile time from their decoding tables, for the encodings a program
-uses.
+a `std.Io.Writer` the caller gives, its buffer of any size; nothing is
+allocated. ASCII runs are copied sixteen bytes at a time (UTF-8 a whole
+well-formed run at once), and while a decoder holds nothing the sequences that
+decode whole are read at once (a single-byte encoding's bytes through one
+compile-time table of their UTF-8), the standard's steps taking over at an
+error, a split sequence or an escape. Single-byte encoders are built at compile
+time from their decoding tables.
 
 The tables are the standard's index files, generated as the Unicode ones are:
 each multi-byte index is an array by pointer for decoding and a trie from code
@@ -465,12 +593,31 @@ outside NEC's selection of IBM extensions, kept as a 373-entry list beside the
 jis0208 trie; for Big5 the last pointer for six code points). EUC-JP and
 ISO-2022-JP share jis0208's tables.
 
+`guess.encoding(bytes, options)` guesses the encoding of bytes nothing names it
+for, and gives what the guess rests on (`Basis`), the strongest first: a byte
+order mark, the zero bytes of UTF-16, an escape of ISO-2022-JP, nothing but
+ASCII, well-formed UTF-8, and last how the bytes read. For that each candidate
+that decodes them is rated by what comes out: an encoding of two bytes by the
+rows its standard keeps for the common characters, one of single bytes by
+whether its letters stand together as words do (one script, no capital after a
+small letter, no symbol against a letter). There are no letter frequencies, so
+encodings that read the same letters are not told apart: windows-1252 stands for
+the other Latin ones, windows-1250 is taken only where windows-1252 reads
+symbols or controls in a word, windows-1253 before ISO-8859-7, and a word or two
+of Han, or Cyrillic in capitals alone, can read perfectly in the wrong one.
+`Options.candidates` is the caller's list, the first taken of two that read
+alike; the default is `guess.candidates`: windows-1252, windows-1250,
+ISO-8859-2, windows-1255, windows-1251, windows-1253, ISO-8859-7, EUC-KR,
+gb18030, EUC-JP, Shift_JIS, Big5, KOI8-U, IBM866, ISO-8859-5, x-mac-cyrillic,
+windows-1256, ISO-8859-6 and windows-874. UTF-16 with no mark and no ASCII in it
+is not recognized.
+
 ### Collation
 
 `collation` is the Unicode Collation Algorithm (UTS #10) with CLDR's root
 collation, CLDR 49 on UCA 18.0.0: the order of a language with no tailoring,
 and the base every CLDR tailoring starts from. `compare(a, b, options)` gives an
-`std.math.Order` and `sortKey(text, writer, options)` writes bytes that order
+`std.math.Order` and `sortKey(writer, text, options)` writes bytes that order
 (by `std.mem.order`) as `compare` orders their texts, for an index or a
 database. Input is read in NFD (UTS #10 step 1) through `normalize`'s iterator,
 so text in any form compares as its canonical equivalents do, and nothing is
@@ -479,28 +626,60 @@ decides, so most pairs are decided by their first differing letter.
 
 The table is allkeys_CLDR.txt, generated as the Unicode tables are: a trie from
 code point to its collation element (packed in 32 bits: primary, secondary,
-tertiary, variable) or to its run of a short array for expansions, with the
-959 contractions (in NFD) listed by their first code point. Contractions are matched as
-UTS #10 S2.1 states, the longest contiguous first, then extended by unblocked
-non-starters (discontiguous), within the 32 non-starters normalization orders
-at once. Code points with no entry get implicit weights (§10.1): Han by block,
-Tangut, Nushu, Khitan, Jurchen and Seal by their ranges, the rest as
-unassigned. Precomposed entries are left out of the table, since NFD never
-reaches them.
+tertiary, variable) or to its run of a short array for expansions, with the 959
+contractions (in NFD) listed by their first code point. Contractions are
+matched as UTS #10 S2.1 states, the longest contiguous first, then extended by
+unblocked non-starters (discontiguous), within the 32 non-starters
+normalization orders at once. Code points with no entry get implicit weights
+(§10.1): Han by block, Tangut, Nushu, Khitan, Jurchen and Seal by their ranges,
+the rest as unassigned. Precomposed entries are left out of the table, since
+NFD never reaches them.
 
 `Options` holds CLDR's settings: `strength` (primary to identical),
 `alternate` (`.non_ignorable`, CLDR's default, or `.shifted`, which sets spaces
 and punctuation aside to the quaternary level; CLDR's variable top is the end
 of the punctuation), `case_first` (uppercase or lowercase first at the
-tertiary level), `case_level` (a level of case alone before the tertiary) and
-`numeric` (a run of decimal digits weighs as its number, leading zeros aside,
-in any script, after everything below the digits and before what only looks
-like one, U+2070 SUPERSCRIPT ZERO, as ICU orders them).
+tertiary level), `case_level` (a level of case alone before the tertiary),
+`numeric` (a run of decimal digits, however long, weighs as its number, leading
+zeros aside, in any script, after everything below the digits and before what
+only looks like one, U+2070 SUPERSCRIPT ZERO, as ICU orders them), `backwards`
+(accents weigh from the end of the text, as in Canadian French) and `tailoring`.
+
+`find(text, needle, options)` gives the first part of a text that `compare`
+would call equal to the needle at `strength`, and `matches` each in turn: at
+`.primary` without case and accents, at `.secondary` without case, and with
+`case_level` at `.primary` without accents alone. Text and needle are weighed a
+grapheme cluster at a time by the same elements, so a match is whole clusters,
+"ss" finds "ß", a language's own letters are found as such, and what has no
+weight (a soft hyphen, or punctuation under `.shifted`) is passed over inside a
+match and never at its ends. A search reads the text once where few places
+begin as the needle does; at worst it takes the text's length times the
+needle's.
+
+A tailoring is a language's order as changes to the root's.
+`tailoring.parse(rules, imports, buffers, failed)` reads it from rules in CLDR's
+syntax (UTS #35, part 5): resets, `[before n]`, the relations `<`, `<<`, `<<<`,
+`<<<<` and `=`, starred lists with ranges, expansions, prefixes, `\u0335` for a
+code point, `[last regular]` and the ignorable positions, `[reorder]` of scripts
+and of the groups before them, `[suppressContractions]`, `[import]` of the texts
+given as `imports`, and the settings that are options here, which
+`Tailoring.options` gives with the tailoring. The result lives in the caller's
+buffers; `tailoring.Room(n)` is a set of them for `n` sequences. Every rule text
+of CLDR 49 is read, but for Chinese by strokes in its long form, which places
+more than the 65,535 sequences one tailoring holds; its short form is read. What
+the syntax has besides (`[maxVariable]`, the other positions, scripts whose
+weights are implicit, Han aside) is refused as `error.Unsupported`. The rules of
+the languages are data, and not in this package.
+A tailored sequence weighs as the root's character it follows with a place after
+it in 16 bits the root leaves free, so whatever no rule names sorts as in the
+root; a sort key made with a tailoring has seven bytes for most letters where
+the root's has five, and compares only with keys of the same tailoring. Rules of
+any length and shape are read in about the time of sorting their sequences.
 
 ### Security
 
 `security` is UTS #39, Unicode Security Mechanisms, for Unicode 18.0.0: what
-ICU's spoof checker does. `skeleton(text, writer, options, buffers)` writes a
+ICU's spoof checker does. `skeleton(writer, text, options, buffers)` writes a
 text's skeleton (§4): the text as shown (`options.direction`: left to right
 by default, which is UTS #39's `skeleton`; right to left; by its first strong
 character; or `.logical`, its internalSkeleton and ICU's `uspoof_getSkeleton`),
@@ -514,10 +693,13 @@ A skeleton is an iterator (`security.Skeleton`) of four steps, each reading the
 one before as the next needs it: the code points as shown, decomposed and
 canonically ordered, mapped, and ordered again (prototypes are in NFD, so the
 second NFD only orders). Nothing is allocated, and `confusable` stops at the
-first code point where the two skeletons differ. Showing text in display order
+first code point where the two skeletons differ. A run of more than 32 marks is
+read a few times for each combining class in it, so its cost is proportional to
+the run and its classes, as normalizing it is. Showing text in display order
 resolves its paragraphs with `bidi` (UAX #9 up to L2, then a right-to-left
 run's combining marks after their base and its bases mirrored, L3 and L4), in
-the caller's `Buffers`, as long as the text; text that a left-to-right
+the caller's `Buffers`, as long as the text; a paragraph longer than
+`bidi.max_paragraph` bytes is shown as several. Text that a left-to-right
 paragraph shows in logical order (no right-to-left letter, Arabic number or
 directional format) skips that, and printable ASCII maps byte by byte.
 
@@ -530,9 +712,10 @@ segment of the text's NFC so that canonically equivalent texts get one answer
 (`u` with U+0308 passes if both are allowed or `ü` is). `check(text, allowed)`
 runs every check and returns `security.Failures` by name: a code point outside
 the profile, a level past `allowed`, mixed decimal number systems (§5.3), a
-nonspacing mark repeated in one run or more than four in a row (§5.4), and
-U+0307 over a letter its dot hides in (ICU's hidden overlay).
-`identifierStatus(cp)` and `identifierType(cp)` are the two properties.
+nonspacing or enclosing mark repeated in one run or more than four in a row
+(§5.4), and U+0307 over a letter its dot hides in (ICU's hidden overlay), which
+`I` is not: with U+0307 it is `İ`. `identifierStatus(cp)` and
+`identifierType(cp)` are the two properties.
 
 The tables are generated from ucd/security: a trie from code point to its
 prototype (one code point inline, a longer one as a run of a 5,756-code-point
@@ -579,13 +762,26 @@ to the text's code points as they are (`ᾀ` stays; U+03B1 U+0313 U+0345 becomes
 character that maps to itself while its decomposition holds one that changes
 (U+0130, `ᾀ`).
 
+`stripAccents` runs the same steps with some marks left out of the
+decomposition, so what it writes is NFC: those of the three Combining
+Diacritical Marks blocks that stand above, below or beside a letter (combining
+classes 200 and up). An overlay makes another symbol (`≠`), and the marks of a
+script's own spelling are not accents (kana voicing, Hebrew and Arabic points,
+hamza, Indic signs): these stay, and so do letters with no decomposition (ø, ł,
+ß). It is Unicode's decomposition and not a language's: й becomes и.
+
 ### Case
 
 Lowercase, uppercase, titlecase and case folding follow chapter 3.13 of the
 Unicode Standard: full mappings (`ß` uppercases to `SS`, `ﬁ` folds to `fi`), the
 Final_Sigma context always, and SpecialCasing.txt's Lithuanian and Turkic
 tailorings when `Options.language` names them. Titlecase maps the first cased
-letter of each UAX #29 word to titlecase and everything else to lowercase.
+letter of each UAX #29 word to titlecase and everything else to lowercase; a dot
+above that letter is mapped with it, removed after a Lithuanian `i` and kept
+after a Turkic `I`, which is `İ` decomposed. Two tailorings that
+SpecialCasing.txt lacks are there as CLDR and ICU have them: `.dutch` titlecases
+an initial `ij` as one letter (`IJsland`), and `.armenian` uppercases `և` to
+`ԵՎ`.
 `case.equal` is a caseless match of chapter 3.13: `.default` (D144) is
 equality after full folding; `.canonical` (D145) folds between NFDs,
 NFD(toCasefold(NFD(X))); `.identifier` (D147) is toNFKC_Casefold(NFD(X)),
@@ -602,7 +798,7 @@ combining class in it, as normalizing does.
 
 ### Domain names
 
-`idna.toAscii(name, writer, options)` is UTS #46's ToASCII with Nontransitional
+`idna.toAscii(writer, name, options)` is UTS #46's ToASCII with Nontransitional
 Processing: the name mapped through the IDNA Mapping Table, normalized to NFC,
 its `xn--` labels decoded, every label checked, and each label with non-ASCII
 written as `xn--` and its Punycode (RFC 3492). `idna.toUnicode` gives the name to
@@ -657,6 +853,14 @@ terminal that measures by code point (`wcwidth`) does. Two-em and three-em
 dashes are 1, as East_Asian_Width has them; xenoglyph adds no exception to the
 rules above beyond the soft hyphen.
 
+`width.prefix` and `width.suffix` give the longest start or end of a text that
+fits a number of columns, as a span and the columns it takes, reading no further
+than the first cluster that does not fit. By either method a cluster is kept or
+left whole. `width.fit` writes a text in a field: cut at the end or the start,
+with a mark (`…`) where it was cut, and filled with spaces after it, before it
+or around it. A wide character with one column left at the cut is left out and
+a space fills its place, so a filled field is exactly as wide as asked.
+
 ### Tables
 
 `tools/generate.zig` reads the UCD files in `ucd/` and writes the tables in
@@ -687,11 +891,19 @@ The UCD files are in the repository and outside what the package ships.
 | Emoji properties | 3,944 |
 | Collation: each code point's element or run, the expansions, contractions | 209,220 |
 | Security: prototypes, Identifier_Type, the decimal systems' zeros | 145,540 |
-| Encoding Standard: single-byte tables and the multi-byte indexes by pointer (decoding) | 197,508 |
-| Encoding Standard: code point to pointer tries and lists (encoding) | 237,620 |
+| IDNA: each code point's record, the mapped code points and their mappings | 95,216 |
+| Bidi: the paired brackets and mirroring glyphs | 5,584 |
+| Encoding Standard: single-byte tables and the multi-byte indexes by pointer (decoding) | 183,260 |
+| Encoding Standard: code point to pointer tries and lists (encoding) | 237,684 |
 
 A program links only the tables it reads: segmenting and measuring graphemes
-costs the first, 34 KB.
+costs the first, 34 KB, and the state machine compiled from it. The encoding is
+a run-time value, so a program that decodes links every encoding's decoding
+tables, and one that encodes every encoding's encoding tables. Both hold tables
+made at compile time too: the UTF-8 of each single-byte encoding's bytes, 1 KB
+an encoding, for decoding, and each one's code points to bytes for encoding.
+The sets of code points behind the `Ranges` calls, the property names and the
+folding orbits are lists of their own, linked by the calls that read them.
 
 ## API
 
@@ -700,7 +912,8 @@ aegis domains: `Bytes` (`aegis.units.Bytes(usize)`), `Columns` and `Clusters`
 (`aegis.units.Count` of their own domains). One is never taken for another,
 none for a code point (a `u21`), and reading the number out is an explicit
 `.raw()`. A `Span` holds two `Bytes`; `span.of(text)` is the part of the text
-it covers. Every iterator's `offset()` is where its next segment starts.
+it covers. Every iterator's `offset()` is where its next segment starts. A call
+that writes takes its `*std.Io.Writer` first.
 
 | Call | Does |
 |---|---|
@@ -710,37 +923,51 @@ it covers. Every iterator's `offset()` is where its next segment starts.
 | `grapheme.count(text, rules)` | How many clusters a string holds, as `Clusters` |
 | `words(text)`, `word.isWordLike(segment)` | Words and the runs between them; whether a segment is a word |
 | `sentences(text)` | Sentences |
-| `lines(text)`, `line.Iterator.nextBreak()` | Line break opportunities, each with whether the break is mandatory |
-| `normalize.write(form, text, writer)`, `normalize.Iterator(form)` | NFD, NFC, NFKD, NFKC, NFKC_Casefold or NFKC_Simple_Casefold of a text |
+| `lines(text)`, `Iterator.nextBreak()` | Line break opportunities, each with whether the break is mandatory |
+| `line.Iterator(options)`, `line.Options` | The same by CSS's `line-break` and `word-break` |
+| `normalize.write(writer, form, text)`, `normalize.Iterator(form)` | NFD, NFC, NFKD, NFKC, NFKC_Casefold or NFKC_Simple_Casefold of a text |
+| `normalize.stripAccents(writer, text)`, `normalize.Unaccented` | A text without its accents, in NFC |
 | `normalize.isNormalized`, `normalize.quickCheck`, `normalize.equal` | Whether a text is in a form; UAX #15's quick check; whether two texts have the same normal form |
 | `normalize.combiningClass`, `normalize.decompose`, `normalize.compose` | Canonical_Combining_Class, a code point's full decomposition, a primary composite |
-| `case.write(mapping, text, writer, options)`, `case.Iterator(mapping)` | Lowercase, uppercase, titlecase or full case folding of a text |
+| `case.write(writer, mapping, text, options)`, `case.Iterator(mapping)` | Lowercase, uppercase, titlecase or full case folding of a text |
 | `case.equal(match, a, b, options)` | Whether two texts match caselessly: default, canonical or identifier caseless match |
 | `case.simpleLower`, `simpleUpper`, `simpleTitle`, `simpleFold` | The simple, one-to-one mappings of a code point |
+| `case.simpleFoldOrbit(cp)`, `case.nextFolding(cp)` | Every code point that folds with one; the next that folds with another, to close a set of code points under folding |
 | `width.string(text, options)` | A string's terminal columns, as `Columns` |
 | `width.cluster(bytes, options)` | One cluster's columns, 0 to 2 |
 | `width.codepoint(cp, options)` | One code point's columns, 0 to 2 |
-| `word.boundaryAfter(text, start)`, `sentence.boundaryAfter(text, start)` | Where the segment that starts at a boundary ends |
+| `width.prefix(text, room, options)`, `width.suffix(text, room, options)` | The longest start or end that fits `room` columns, in whole clusters, and its columns |
+| `width.fit(writer, text, columns, how, options)` | Writes a text in a field of `columns`: cut at either end, with a mark, or filled with spaces |
+| `word.boundaryAfter(text, start)`, `sentence.boundaryAfter(text, start)` | Where the segment that starts at a boundary ends; the end of the text at its end |
+| `word.spanAt(text, offset)`, `sentence.spanAt(text, offset)` | The word or sentence that holds a byte (a double click); null where there is no byte |
+| `word.boundaryBefore(text, offset)`, `sentence.boundaryBefore(text, offset)`, `prev()` and `initAt` on their iterators | The last boundary before any offset; stepping back a segment at a time |
 | `generalCategory`, `script`, `scriptExtensions`, `eastAsianWidth` | General_Category, Script, Script_Extensions (sorted), East_Asian_Width |
 | `graphemeBreak`, `indicConjunctBreak`, `wordBreak`, `sentenceBreak`, `lineBreak` | The break classes of UAX #29 and UAX #14 |
 | `emoji(cp)` | Emoji, Emoji_Presentation, Emoji_Modifier, Emoji_Modifier_Base, Emoji_Component, Extended_Pictographic, and whether it has emoji variation sequences |
 | `core(cp)` | The binary properties of DerivedCoreProperties.txt: Alphabetic, Lowercase, Uppercase, Cased, Case_Ignorable, the Changes_When properties, ID_Start, ID_Continue, XID_Start, XID_Continue, Default_Ignorable_Code_Point, Grapheme_Base, Grapheme_Extend, Math |
-| `idna.toAscii(name, writer, options)`, `idna.toUnicode` | A domain name for DNS or for showing (UTS #46), and what failed |
+| `properties.generalCategoryRanges(gc)`, `generalCategoryGroupRanges`, `scriptRanges`, `scriptExtensionRanges`, `graphemeBreakRanges`, `wordBreakRanges`, `sentenceBreakRanges` | Every code point with a value, as sorted ranges |
+| `properties.binaryRanges(property)`, `coreRanges`, `whiteSpaceRanges` | Every code point with a binary property: those of PropList.txt, DerivedCoreProperties.txt, emoji-data.txt and DerivedNormalizationProps.txt, and Bidi_Mirrored |
+| `properties.propertyNamed(name, match)`, `binaryNamed`, `scriptNamed`, `generalCategoryNamed`, `graphemeBreakNamed`, `wordBreakNamed`, `sentenceBreakNamed` | The property or value a UCD name or alias names, exactly or loosely (UAX #44's LM3) |
+| `idna.toAscii(writer, name, options)`, `idna.toUnicode` | A domain name for DNS or for showing (UTS #46), and what failed |
 | `idna.check2008(name)`, `idna.status2008(cp)` | Whether a name is valid IDNA2008 as written, and what failed; a code point's derived property (RFC 5892) |
-| `punycode.encode(code_points, writer)`, `punycode.decode(text, out)` | Punycode (RFC 3492) |
+| `punycode.encode(writer, code_points)`, `punycode.decode(text, out)` | Punycode (RFC 3492) |
 | `bidiClass`, `joiningType` | Bidi_Class (with the defaults of unassigned code points), Joining_Type |
 | `bidi.Paragraph.resolve(text, start, options, buffers)` | A paragraph's direction and the level of every byte (UAX #9) |
 | `Paragraph.levelAt(offset)`, `Paragraph.runs()`, `Paragraph.line(span, buffer)` | A byte's level; level runs in logical order; a line reordered (L1, L2) as runs in visual order |
 | `Line.runs`, `Line.visual()` | The line's runs, left to right; its code points' offsets in display order |
 | `bidi.mirror(cp)`, `bidi.pairedBracket(cp)` | Bidi_Mirroring_Glyph; Bidi_Paired_Bracket and its type |
 | `bidi.resolveClasses`, `bidi.reorderClasses` | The same algorithm on classes alone |
-| `encoding.forLabel(label)`, `encoding.name(e)` | The encoding a label names; its name in the standard |
-| `encoding.decode(e, bytes, writer, options)`, `encoding.Decoder` | Bytes in an encoding to UTF-8, whole or in pieces; replacement or fatal errors, BOM sniffing |
-| `encoding.encode(e, text, writer, options)`, `encoding.Encoder` | UTF-8 to an encoding, whole or in pieces; HTML references or fatal errors for what it lacks |
+| `encoding.forLabel(label)`, `encoding.labels()`, `encoding.name(e)` | The encoding a label names; every label with its encoding; an encoding's name in the standard |
+| `encoding.decode(writer, e, bytes, options)`, `encoding.Decoder` | Bytes in an encoding to UTF-8, whole or in pieces; replacement or fatal errors, BOM sniffing |
+| `encoding.encode(writer, e, text, options)`, `encoding.Encoder` | UTF-8 to an encoding, whole or in pieces; HTML references or fatal errors for what it lacks |
+| `guess.encoding(bytes, options)`, `guess.Basis` | The encoding bytes are most likely in, and what the guess rests on |
 | `encoding.outputEncoding(e)`, `encoding.asciiCompatible(e)` | The encoding a form or URL is encoded in; whether ASCII is itself in it |
-| `collation.compare(a, b, options)` | How two texts sort in CLDR's root order (UTS #10) |
-| `collation.sortKey(text, writer, options)` | Bytes that compare as the text sorts |
-| `security.skeleton(text, writer, options, buffers)`, `security.Skeleton` | A text's skeleton (UTS #39 §4), as shown in a direction or in logical order |
+| `collation.compare(a, b, options)` | How two texts sort in CLDR's root order or a tailoring's (UTS #10) |
+| `collation.sortKey(writer, text, options)` | Bytes that compare as the text sorts |
+| `collation.find(text, needle, options)`, `collation.matches` | The first part of a text equal to another at a strength, without case or accents; each of them |
+| `tailoring.parse(rules, imports, buffers, failed)`, `tailoring.Room(n)` | A language's order from its rules (UTS #35), as a `collation.Tailoring`; buffers for one |
+| `Tailoring.options()` | The collation options a language's rules ask for, with its tailoring |
+| `security.skeleton(writer, text, options, buffers)`, `security.Skeleton` | A text's skeleton (UTS #39 §4), as shown in a direction or in logical order |
 | `security.confusable(a, b, options, buffers)` | Whether two texts are confusable, and single-, mixed- or whole-script |
 | `security.resolvedScripts(text)`, `security.ScriptSet` | A text's resolved script set (§5.1) |
 | `security.restrictionLevel(text)`, `security.check(text, allowed)` | The restriction level (§5.2); every check, and what failed by name |
@@ -748,7 +975,8 @@ it covers. Every iterator's `offset()` is where its next segment starts.
 | `case.softDotted(cp)` | Soft_Dotted |
 | `utf8.wellFormed(bytes)` | How many bytes a string starts with that are well-formed UTF-8 |
 | `utf8.decode`, `utf8.Iterator` | Code points of any bytes, ill-formed subparts as U+FFFD |
-| `utf8.encode(iterator, writer)` | Writes the code points an iterator gives as UTF-8 |
+| `utf8.printableAscii(bytes)` | Whether a string is all printable ASCII |
+| `utf8.encode(writer, iterator)` | Writes the code points an iterator gives as UTF-8 |
 
 Each enumerated value is named for the UCD's long name in snake case
 (`GeneralCategory.uppercase_letter`, `WordBreak.a_letter`, `Script.old_italic`),
@@ -757,35 +985,35 @@ property's default, as an unassigned code point does.
 
 ## Scope
 
-- No tailoring of words, sentences or lines, no dictionary segmentation for
+- No tailoring of words or sentences, no dictionary segmentation for
   Thai, Lao, Khmer, Myanmar, Chinese or Japanese (SA lines break only at
   spaces and punctuation), no hyphenation, and no locale data.
 - No shaping or rendering: widths are the cells a monospace terminal gives
   text, not glyph metrics, and `bidi` orders runs for a shaper without
   applying L3 (combining marks), which shapers do.
-- No Grapheme_Link (deprecated), and no PropList properties beyond what the
-  segmentation rules derive from.
-- No collation tailorings (CLDR's per-language orders) and no backwards
-  secondary (French accents, a tailoring's setting), no locale data beyond the
-  Lithuanian and Turkic casings, and no identifier
-  syntax (UAX #31): `security` checks an identifier's characters and scripts,
-  not its form.
+- No Composition_Exclusion (Full_Composition_Exclusion is there) and no Unihan
+  properties.
+- No rules of the languages for `tailoring` (CLDR's per-language orders), no
+  locale data beyond the Lithuanian, Turkic, Dutch and Armenian casings (CLDR
+  has a Greek uppercase without accents too), and no identifier syntax (UAX
+  #31): `security` checks an identifier's characters and scripts, not its form.
 - No compatibility caseless match (D146): identifier caseless match covers
   loose matching of compatibility characters.
 - No Transitional Processing for domain names (UTS #46 deprecates it), and no
-  CONTEXTO rules (optional for clients).
+  ContextO rules in `idna.toAscii` and `idna.toUnicode`, which UTS #46 does not
+  ask for; `idna.check2008` has them.
 - No whole-script confusable test of a single string (§4.1), which ICU's
   spoof checker dropped too, and no CLDR exemplar characters (§5.4).
 
 ## Platforms
 
 Every call works on every target Zig supports, with the same results, and
-needs no operating system or allocator: `zig build check-freestanding` builds
+needs no operating system or allocator: `bay check-freestanding` builds
 them all for wasm32-freestanding.
 
 ## Built with
 
-- [Zig](https://ziglang.org) 0.17.0 and its standard library; nothing is linked.
+- [Zig](https://ziglang.org) 0.17.1 and its standard library; nothing is linked.
 - [aegis](https://github.com/pedronaugusto/aegis), whose runtime is std only:
   the byte, column and cluster domains, and the checks that stop on a broken
   table entry in every build mode.
@@ -806,49 +1034,55 @@ them all for wasm32-freestanding.
 
 ## Testing
 
-`bay test` runs the suite, the usage example and the table check. Unicode's
-own conformance files pass in full: all 853 lines of GraphemeBreakTest.txt,
-1,944 of WordBreakTest.txt, 512 of SentenceBreakTest.txt, 19,346 of
-LineBreakTest.txt and 20,171 of NormalizationTest.txt (all five columns in all
-four forms, through the iterator, `write`, `isNormalized` and the quick check), through the
+`bay test` runs the suite, the usage example and the table check. Unicode's own
+conformance files pass in full: all 853 lines of GraphemeBreakTest.txt, 1,944
+of WordBreakTest.txt, 512 of SentenceBreakTest.txt, 19,346 of LineBreakTest.txt
+and 20,171 of NormalizationTest.txt (all five columns in all four forms,
+through the iterator, `write`, `isNormalized` and the quick check), through the
 iterators and, for graphemes, a code point at a time through a `Breaker` too.
 GraphemeBreakTest.txt read backward gives exactly its boundaries, under each
 tailoring as forward: by `prev` from the end, and by `boundaryBefore` from
-every byte offset.
-With `.after_base` modifiers every line holds
-with a boundary added before a skin tone that follows no modifier base, and with
-`.as_other` controls every line that has no control, CR or LF holds unchanged. Every one of the 5,244 sequences of emoji-test.txt is one
-cluster under both modifier rules, and each of the 3,972 fully-qualified ones
-and components is 2 columns. All 6,396 test lines of IdnaTestV2.txt pass, toUnicode
-and toASCII with Nontransitional Processing and every check on (a line that
-expects a failure is checked for one, as the file allows). The IDNA2008 derived
+every byte offset; so do WordBreakTest.txt and SentenceBreakTest.txt. With `.after_base` modifiers every line holds with a
+boundary added before a skin tone that follows no modifier base, and with
+`.as_other` controls every line that has no control, CR or LF holds unchanged.
+Every one of the 5,244 sequences of emoji-test.txt is one cluster under both
+modifier rules, and each of the 3,972 fully-qualified ones and components is 2
+columns. All 6,396 test lines of IdnaTestV2.txt pass, toUnicode and toASCII
+with Nontransitional Processing and every check on (a line that expects a
+failure is checked for one, as the file allows). The IDNA2008 derived
 properties equal IANA's table (for Unicode 12.0.0, its newest) at every one of
-the code points it assigns a value, and `check2008` answers all 50 of
-JSON-Schema-Test-Suite 23.2.0's idn-hostname cases as they expect. BidiTest.txt passes
-every case at every paragraph direction its bits name (levels after L1 and the
-visual order), and all of BidiCharacterTest.txt: paragraph level, levels and
-visual order, through `Paragraph.resolve`, `line` and `visual`. The bracket and
-mirroring lists are BidiBrackets.txt and BidiMirroring.txt, and no other code
-point has either. Arbitrary text dense in the classes the rules treat
-specially (isolates, embeddings, brackets, numbers, separators, ill-formed
-bytes) resolves with every byte at a level, a code point's bytes at one, runs
-covering each paragraph, and each code point once in a line's visual order.
+the code points it assigns a value, and `check2008` answers the 50 of
+JSON-Schema-Test-Suite 23.2.0's idn-hostname cases that are strings as they
+expect. BidiTest.txt passes every case at every paragraph direction its bits
+name (levels after L1 and the visual order), and all of BidiCharacterTest.txt:
+paragraph level, levels and visual order, through `Paragraph.resolve`, `line`
+and `visual`. The bracket and mirroring lists are BidiBrackets.txt and
+BidiMirroring.txt, and no other code point has either. Arbitrary text dense in
+the classes the rules treat specially (isolates, embeddings, brackets, numbers,
+separators, ill-formed bytes) resolves with every byte at a level, a code
+point's bytes at one, runs covering each paragraph, and each code point once in
+a line's visual order.
 
 CLDR's root collation tests pass in full: every line of
-CollationTest_CLDR_NON_IGNORABLE.txt and CollationTest_CLDR_SHIFTED.txt (210,000
-each, but the 30 with a lone surrogate, which UTF-8 cannot hold) sorts after the
-one before it by `compare`, and their sort keys in the same order. On generated
-text dense in contractions, accents, digits, punctuation, ignorables and
-implicit weights, sort keys order as `compare` does under every combination of
-options, a level decides only where those before it were equal, canonically
-equivalent texts compare equal at every strength, and under `numeric` runs of
-digits order as their numbers. Against ICU4C 78's root collator (normalization
-on), 3,000 generated strings sort the same under all 120 combinations of
-`strength`, `alternate`, `case_first`, `case_level` and `numeric`, checked by
-the digests in `ucd/uca/icu4c/digests.txt`, which a harness outside the
-repository writes. Its alphabet leaves out Han past the URO: UTS #35 lets the
-root order Han by radical-stroke, as ICU does, or by UCA's implicit weights, as
-allkeys_CLDR.txt and xenoglyph do.
+CollationTest_CLDR_NON_IGNORABLE_SHORT.txt and
+CollationTest_CLDR_SHIFTED_SHORT.txt (210,186 each, but the 30 with a lone
+surrogate, which UTF-8 cannot hold) sorts after the one before it by `compare`,
+and their sort keys in the same order. On generated text dense in contractions,
+accents, digits, punctuation, ignorables and implicit weights, sort keys order
+as `compare` does under every combination of options, a level decides only
+where those before it were equal, canonically equivalent texts compare equal at
+every strength, and under `numeric` runs of digits order as their numbers. What each
+kind of tailoring rule does is checked on the examples the languages' rules
+give, sort keys order as `compare` does under tailorings too, and any text given
+as rules is read or refused. What a search finds in generated text is, each
+time, the first and shortest run of clusters that `compare` calls equal.
+Against ICU4C 78's root collator (normalization on), 3,000 generated strings
+sort the same under all 120 combinations of `strength`, `alternate`,
+`case_first`, `case_level` and `numeric`, checked by the digests in
+`ucd/uca/icu4c/digests.txt`, which a harness outside the repository writes. Its
+alphabet leaves out Han past the URO: UTS #35 lets the root order Han by
+radical-stroke, as ICU does, or by UCA's implicit weights, as allkeys_CLDR.txt
+and xenoglyph do.
 
 UTS #39's own examples pass: the resolved script sets of its Table 1a, the bidi
 skeletons of its §4 (left-to-right confusable, not right-to-left), and its
@@ -863,9 +1097,11 @@ three things ICU 78 does other than UTS #39 18.0 says: Han with Latin (ICU adds
 no Hntl to augmented script sets), enclosing marks (ICU's repeated-mark check
 counts gc=Mn alone; §5.4 says Mn or Me), and default ignorables that UAX #9's
 rule X9 removes between runs (ICU gives one the level after it, §5.2 of UAX #9
-the level before). On any text, ill-formed UTF-8 included, every skeleton is in
-NFD without default ignorables, the logical one is idempotent, confusability is
-reflexive and symmetric, and a text meets its own restriction level.
+the level before). They hold no `I` either: `check` gives `İ` and `I` with
+U+0307, canonically equivalent, one answer. On any text, ill-formed UTF-8
+included, every skeleton is in NFD without default ignorables, the logical one
+is idempotent, confusability is reflexive and symmetric, and a text meets its
+own restriction level.
 
 Every encoding decodes encoding_rs's test files, which are generated from the
 standard's indexes, to exactly its expected text, and encodes its expected
@@ -874,37 +1110,38 @@ Shift_JIS. Every encoding decodes and encodes as encoding_rs 0.8.42 does over
 every input of one and two bytes, the longer ones each decoder reads (UTF-8's
 three- and four-byte sequences, gb18030's four-byte space, EUC-JP's JIS X 0212
 triples, ISO-2022-JP's escapes, UTF-16's surrogates) and every scalar value,
-checked by digests of encoding_rs's output (`ucd/whatwg/encoding_rs/digests.txt`). Every label in
-`encodings.json` names its encoding, in any case and
-with any whitespace around it, and CP437 takes all 256 bytes there and back.
-`utf8.wellFormed` agrees with decoding on generated text and on every
-two-byte sequence, and three on each lead, at each offset across a chunk's
-edge.
-Generated input dense in the bytes the decoders treat specially (escapes, lead
-bytes, BOMs, surrogates, truncated sequences) decodes the same in random pieces
-as in one, to well-formed UTF-8, which encodes the same in pieces as in one and
-decodes back to itself wherever no reference or U+FFFD was needed, written
-through the decoder's buffer and straight into the writer's.
+checked by digests of encoding_rs's output
+(`ucd/whatwg/encoding_rs/digests.txt`). Every label in `encodings.json` names
+its encoding, in any case and with any whitespace around it, and CP437 takes
+all 256 bytes there and back. `utf8.wellFormed` agrees with decoding on
+generated text and on every two-byte sequence, and three on each lead, at each
+offset across a chunk's edge. Generated input dense in the bytes the decoders
+treat specially (escapes, lead bytes, BOMs, surrogates, truncated sequences)
+decodes the same in random pieces as in one, to well-formed UTF-8, which
+encodes the same in pieces as in one and decodes back to itself wherever no
+reference or U+FFFD was needed, written through the decoder's buffer and
+straight into the writer's.
 
 Every code point NormalizationTest.txt does not list is its own normal form in
-all four forms. NFKC_Casefold of every code point is DerivedNormalizationProps.txt's,
-through the iterator, `write`, `isNormalized` and the quick check, and
-Changes_When_NFKC_Casefolded is what the mapping changes; so is NFKC_Simple_Casefold,
-and what either transform writes for a code point holds none its quick check
-refuses. Against ICU4C 78's nfkc_scf normalizer, checked by the digests in
-`ucd/icu4c/nfkc_scf_digests.txt` that a harness outside the repository writes:
-every code point Unicode 17 assigns but those whose decomposition holds one
-whose NFKC_SCF changed for 18.0, and 3,000 generated strings of case pairs,
-Greek and its marks, compatibility characters and default ignorables. The
-strings leave out U+0130 and the Greek letters with ypogegrammeni: ICU leaves
-those undecomposed, so a mark after one is neither ordered nor composed
-(nfkc_scf of U+1F80 U+0300 is itself; NFC, which the transform ends with, gives
-U+1F82), where xenoglyph's output is in NFC. The simple and full case mappings and folding are checked against
-UnicodeData.txt, SpecialCasing.txt and CaseFolding.txt for every code point, every
-conditional mapping of SpecialCasing.txt in its context, and the five
-Changes_When properties of DerivedCoreProperties.txt, which the UCD derives by
-mapping each code point's NFD, are what normalization and the mappings here give,
-for every code point.
+all four forms. NFKC_Casefold of every code point is
+DerivedNormalizationProps.txt's, through the iterator, `write`, `isNormalized`
+and the quick check, and Changes_When_NFKC_Casefolded is what the mapping
+changes; so is NFKC_Simple_Casefold, and what either transform writes for a
+code point holds none its quick check refuses. Against ICU4C 78's nfkc_scf
+normalizer, checked by the digests in `ucd/icu4c/nfkc_scf_digests.txt` that a
+harness outside the repository writes: every code point Unicode 17 assigns but
+those whose decomposition holds one whose NFKC_SCF changed for 18.0, and 3,000
+generated strings of case pairs, Greek and its marks, compatibility characters
+and default ignorables. The strings leave out U+0130 and the Greek letters with
+ypogegrammeni: ICU leaves those undecomposed, so a mark after one is neither
+ordered nor composed (nfkc_scf of U+1F80 U+0300 is itself; NFC, which the
+transform ends with, gives U+1F82), where xenoglyph's output is in NFC. The
+simple and full case mappings and folding are checked against UnicodeData.txt,
+SpecialCasing.txt and CaseFolding.txt for every code point, every conditional
+mapping of SpecialCasing.txt in its context, and the five Changes_When
+properties of DerivedCoreProperties.txt, which the UCD derives by mapping each
+code point's NFD, are what normalization and the mappings here give, for every
+code point.
 
 Every table is checked against the UCD file it comes from for every code
 point, parsed again in the test apart from the generator, and the code point
@@ -915,9 +1152,11 @@ words, sentences and lines (mandatory breaks included) must be what a second
 implementation that decides each position from the whole text by the rules in
 order finds; clusters read backward, from every byte offset and by `prev`, and
 forward from any boundary, are the ones read from the start, on that text and on
-text dense in the runs the backward rules read context from; segments cover the
+text dense in the runs the backward rules read context from, and so are words and
+sentences, and the one `spanAt` gives at every byte; segments cover the
 text and fall on code point boundaries; a string's width is the sum of its
-clusters'; and decoding agrees with std on well-formed UTF-8 and takes the
+clusters'; cut to any width from either end it keeps as many clusters as fit;
+and decoding agrees with std on well-formed UTF-8 and takes the
 maximal subpart, by its definition, of everything else. Normal forms of generated
 text with runs of up to a hundred marks are what a plain allocating
 implementation gives; folding, lowercasing and uppercasing are idempotent in
@@ -928,15 +1167,18 @@ refuses or decodes any bytes; a domain name toASCII accepts is ASCII, processes
 to itself and shows with no failure, under both option sets. They run on seeded
 inputs in every `bay test`, and under `bay test --fuzz` they search further.
 Nothing here can allocate: no call takes an allocator. The source checks gate
-glint's aegis rules A001 to A004: no raw arithmetic or cast on a domain value
-outside an explicit `.raw()` boundary.
+glint's aegis rules: a domain value's inside is not touched (A001), its `.raw()`
+is not given straight to plain arithmetic (A004), and std's own forms of what
+aegis checks are not used.
 
 `bay bench` times segmentation, line breaking, width, normalization and case
-mapping over 64 KiB texts of ASCII, accented
-Latin, CJK, Devanagari, emoji and a mix, bidi over 16 KiB paragraphs, and every
-encoding's decoder and encoder over 16 KiB of text in the language it is for
-(`bench/texts`), in ReleaseFast. Run from `zig-out/bench`, `segment`, `width`,
-`transform`, `bidi` and `encoding` print shakedown's JSON lines. `bay test`
+mapping over 64 KiB texts of ASCII, accented Latin, CJK, Devanagari, emoji and
+a mix, bidi over 16 KiB paragraphs, sixteen encodings' decoders and encoders
+over 16 KiB of text in the language each is for (`bench/texts`), sorting and
+sort keys over 1,024 names in six languages, and skeletons, confusables,
+restriction levels and checks over 1,024 identifiers in four scripts, in
+ReleaseFast. Run from `zig-out/bench`, `segment`, `width`, `transform`, `bidi`,
+`encoding`, `collation` and `security` print shakedown's JSON lines. `bay test`
 runs each row once with `--smoke`; CI times nothing.
 
 ## Licence
