@@ -7,8 +7,8 @@ author_github: akai-hana
 repository: https://github.com/akai-hana/veduta
 keywords:
   - c
+  - c-library
   - c99
-  - camera
   - camera-projection
   - cmake
   - computer-graphics
@@ -22,19 +22,20 @@ keywords:
   - panini-projection
   - projection
   - real-time-rendering
+  - rendering
   - shaders
   - stereographic-projection
-date: 2026-12-20
+date: 2026-12-25
 category: game-development
-updated_at: 2026-12-20T19:29:42+00:00
-last_sync: 2026-12-20T19:29:42Z
+updated_at: 2026-12-25T05:20:38+00:00
+last_sync: 2026-12-25T05:20:38Z
 package_kind: hybrid
 has_library: true
 has_binary: true
 has_distributable_binary: true
-binary_count: 1
-distributable_binary_count: 1
-multiple_binaries: false
+binary_count: 4
+distributable_binary_count: 4
+multiple_binaries: true
 is_sponsor: false
 sync_priority: normal
 sync_source: zigistry
@@ -44,6 +45,7 @@ permalink: /packages/akai-hana/veduta/
 <div align="center">
 
 # Veduta
+
 ###### Nonlinear camera projections for real-time graphics.
 
 <img alt="projection examples" src="https://github.com/user-attachments/assets/2210e897-7ab8-4b5d-bbb3-17000eda88c8" />
@@ -52,202 +54,245 @@ permalink: /packages/akai-hana/veduta/
 
 ---
 
-# Contents
+Veduta is a small, dependency-free C99 library for nonlinear camera projections.
+It provides CPU projection math and matching GLSL 330/ES 300/450 snippets for rectilinear,
+Panini, stereographic, Mercator, equirectangular, equidistant fisheye, and
+equisolid fisheye projections, with smooth blending between any two projections.
 
-- [Introduction](#introduction)
-  - [Features](#features)
-  - [Conventions](#conventions)
-- [Build](#build)
-  - [C / CMake](#c--cmake)
-  - [Zig](#zig)
-- [Usage](#usage)
-  - [C](#c)
-  - [GLSL](#glsl)
-- [License](#license)
+- **Stateless and allocation-free**: no heap allocation, mutable globals, OS, or
+  thread dependencies. Projectors are plain copyable values.
+- **Safe by construction**: constructors sanitize inputs and cache derived
+  state; checked entry points reject malformed projectors; invalid inputs fail
+  cleanly instead of propagating NaN or Inf.
+- **Renderer-independent**: use inverse display-to-ray mapping for fullscreen
+  warps, or forward mapping for direct rasterization with tessellation where
+  needed.
+- **Optional GLSL**: build CPU-only when shaders are not needed. GLSL snippets
+  consume one snapshot struct shared with C, and C/GLSL constants come from one
+  manifest.
 
----
+The complete API reference, projection equations, blending/Newton algorithm,
+failure contracts, and fixed limits live in the [veduta(3) manpage](man/veduta.3).
+The public header carries authoritative declarations and per-symbol contracts.
 
-# Introduction
+## Build and install
 
-Veduta is a small, dependency-free C99 library for nonlinear camera projections. It provides CPU projection math and matching GLSL 330 snippets for rectilinear, Panini, stereographic, Mercator, and equirectangular projections, with smooth blending between any two. It has no renderer backend and no ray tracing: you can rasterize geometry directly at native resolution through the vertex stage, or fall back to an inverse-ray warp when the lens sees behind the camera.
-
-The API is plain C structs and functions with no allocation or global state, so it is easy to wrap from other languages. A thin Zig binding is included.
-
-## Features
-
-- Rectilinear, Panini, stereographic, Mercator, and equirectangular projections.
-- Lens modes:
-  - `VD_LENS_OFF`: plain rectilinear.
-  - `VD_LENS_AUTO`: Dynamic FOV curve (inspired by [Flex FOV](https://github.com/shaunlebron/flex-fov)), based on horizontal FOV in degrees:
-    - <90: rectilinear,
-    - 90-160: rectilinear to Panini blend,
-    - 160-300: Panini to Mercator blend,
-    - \>300: Mercator.
-  - `VD_LENS_MANUAL`: any projection pair with a blend weight.
-- Projector setup: `vd_projector_init` resolves a projector from a lens config, `vd_projector_create` builds one from two projections and a blend weight, and `vd_projector_auto` builds one for the dynamic FOV curve.
-- `vd_projection_info_get` returns a projection's name, maximum horizontal FOV, curvature hint, and domain flags (seam, antipode singularity, poles).
-- Closed-form inverse mapping (display NDC to ray, `vd_screen_to_ray`) and forward mapping (direction to display NDC, `vd_project_direction`); blended pairs use a short 2D Newton solve.
-- View-space clip projection (`vd_project_clip`) for the direct vertex path.
-- `vd_projector_direct_supported` reports whether a lens is safe to rasterize directly over the display:
-  - the resolved projection is purely rectilinear,
-  - every sampled display ray points clearly forward, and
-  - the forward mapping round-trips without crossing a seam or singularity.
-- GLSL 330 source snippets:
-  - `vd_glsl_ray()`: inverse mapping (`vd_screen_to_ray`), plus internal inverse helpers used by forward blending.
-  - `vd_glsl_direct()`: forward mapping (`vd_forward_ndc`, `vd_direct_clip`). Requires `vd_glsl_ray()` first.
-- FOV helpers: `vd_hfov_to_vfov` and `vd_vfov_to_hfov` convert between horizontal and vertical FOV; `vd_projection_scale` returns a projection's scale for a given FOV. `vd_projector` stores these scales for the GLSL snippets.
-
-## Conventions
-
-- NDC is OpenGL style: `x` right in `[-1, 1]`, `y` up in `[-1, 1]`.
-- Camera-local view space is OpenGL view space: `x` right, `y` up, `z` backward; the camera looks down `-z`.
-- FOV means the display's horizontal field of view, in degrees. The vertical NDC extent follows the projector's display aspect ratio, so the same horizontal FOV maps consistently at any window shape.
-- The GLSL `scales` vector is `(rectilinear, panini, stereographic, linear)`, from `vd_projector.scale`. Mercator and equirectangular share the linear scale.
-- Projection enum values match the GLSL `ivec2 projections` indices: `0` rectilinear, `1` Panini, `2` stereographic, `3` Mercator, `4` equirectangular.
-
----
-
-# Build
-
-## C / CMake
+### CMake
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVEDUTA_WARNINGS_AS_ERRORS=ON
+cmake --build build --parallel
 ctest --test-dir build --output-on-failure
+cmake --install build --prefix "$HOME/.local"
 ```
 
-Or compile directly:
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `VEDUTA_ENABLE_GLSL` | `ON` | Embed the checked-in GLSL snippets; `OFF` builds CPU-only math with `vd_glsl_ray()` / `vd_glsl_direct()` returning `NULL`. |
+| `VEDUTA_BUILD_SHARED` | `OFF` | `ON` builds and installs a shared library with explicit visibility/export annotations. |
+| `VEDUTA_INSTALL_AMALGAMATION` | `OFF` | `ON` installs `single_include/veduta.h` as `veduta.h` instead of the split headers. |
+| `VEDUTA_BUILD_TESTS` | top-level `ON` | Builds C tests and portable repository checks. |
+| `VEDUTA_BUILD_GL_PARITY_TESTS` | `ON` | Builds the OpenGL/GLFW shader parity test when GLSL and OpenGL are available. |
+| `VEDUTA_WARNINGS_AS_ERRORS` | `OFF` | Enables `-Werror` or `/WX` for project targets. |
+| `VEDUTA_ENABLE_SANITIZERS` | `OFF` | Enables AddressSanitizer/UBSan with GCC/Clang. |
+
+Install artifacts include the library, `veduta.h`, the shared
+`veduta_defs.inc` manifest, `veduta(3)`, standalone shader sources under
+`share/veduta/glsl/`, and relocatable CMake and pkg-config package files.
+With `-DVEDUTA_INSTALL_AMALGAMATION=ON`, the self-contained single header is
+installed as `veduta.h` instead and `veduta_defs.inc` is omitted. The installed
+package can be consumed with:
+
+```cmake
+find_package(veduta CONFIG REQUIRED)
+target_link_libraries(my_target PRIVATE veduta::veduta)
+```
 
 ```sh
-cc -std=c99 -O2 -Iinclude src/veduta.c src/veduta_glsl.c your_app.c -lm
+cc main.c $(pkg-config --cflags --libs --static veduta)
 ```
 
-Install with CMake:
+Use `pkg-config --libs veduta` for a shared install. The install smoke test
+exercises relocated static and shared prefixes, CMake and pkg-config consumers,
+and both GLSL and CPU-only modes.
+
+The OpenGL parity test needs a display. On headless Linux:
 
 ```sh
-cmake --install build --prefix /usr/local
+xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 ./build/test_glsl_parity
 ```
 
-## Zig
+### Zig
 
-Run the C and Zig tests, then build the static library and its header into `zig-out/`:
+Zig builds the same C implementation and exposes the headers, library,
+manpage, and `veduta` Zig module:
 
 ```sh
 zig build test
 zig build
+zig build -Dglsl=false
+zig build -Dshared=true
+zig build -Damalgamation=true
 ```
 
-Add Veduta to a Zig project (`build.zig.zon`):
+`-Dglsl` defaults to `true` and embeds the checked-in GLSL snippets; `-Dshared` defaults to `false`, matching CMake.
+`-Damalgamation=true` installs the single-header amalgamation instead of the
+split headers. `zig build` installs into `zig-out/`; for example
+`python3 tests/check_zig_install.py --amalgamation ON` verifies that tree.
 
-```zig
-.dependencies = .{
-    .veduta = .{
-        .url = "git+https://github.com/akai-hana/veduta#<commit>",
-        .hash = "<hash>",
-    },
-},
+GLSL changes are not generated during the build. Regenerate the checked-in
+embedding source after editing `glsl/*.glsl`:
+
+```sh
+python3 tools/embed_glsl.py src/veduta_glsl.c
 ```
 
-`zig fetch --save` with that URL fills in the hash.
+## Single-header amalgamation
 
-Then in `build.zig`:
+`single_include/veduta.h` embeds the declarations, constants, C implementation,
+and checked-in GLSL strings. Copy that one file into a project and define
+`VEDUTA_IMPLEMENTATION` in exactly one translation unit before including it:
 
-```zig
-const veduta_dep = b.dependency("veduta", .{
-    .target = target,
-    .optimize = optimize,
-});
-exe.root_module.addImport("veduta", veduta_dep.module("veduta"));
+```c
+#define VEDUTA_IMPLEMENTATION
+#include "veduta.h"
+
+int main(void)
+{
+    vd_projector projector = vd_projector_auto(100.0f, 16.0f / 9.0f);
+    return projector.direct_support == VD_DIRECT_NONE;
+}
 ```
 
-The `veduta` module bundles the C sources and exposes the translated C API as `@import("veduta").c`, plus `glslRay()` / `glslDirect()` helpers. The consuming executable needs libc (and libm on non-Windows targets, which the module requests automatically).
+Other translation units include `veduta.h` without the macro. The amalgamation
+always embeds the GLSL snippets; build CPU-only consumers against the normal
+split sources or library. Regenerate it after changing the header, sources,
+or GLSL snippets with:
 
----
+```sh
+python3 tools/amalgamate.py single_include/veduta.h
+```
 
-# Usage
+`python3 tests/amalgamation_test.py` checks that the generated header is current
+and compiles an isolated copy with strict C99 warnings to compare its output
+against the normal library build. CMake uses
+`-DVEDUTA_INSTALL_AMALGAMATION=ON`; Zig uses `-Damalgamation=true`.
 
-## C
-
-Resolve a projector once per frame, then use it for either mapping or to choose a raster path:
+## Minimal C example
 
 ```c
 #include <veduta.h>
 
-/* Resolve once per frame. */
-vd_lens_config lens = {
-    .mode = VD_LENS_AUTO,
-    .fov_deg = 120.0f,
-    .projection_a = VD_RECTILINEAR,
-    .projection_b = VD_RECTILINEAR,
-    .blend = 0.0f,
-};
-vd_projector proj = vd_projector_init(&lens, aspect);
+int main(void)
+{
+    const float aspect = 16.0f / 9.0f;
+    vd_projector projector = vd_projector_auto(100.0f, aspect);
 
-/* Inverse warp fallback: display pixel -> camera-local ray. */
-float ray[3];
-if (vd_screen_to_ray(&proj, ndc_x, ndc_y, ray) == VD_OK) {
-    /* ray points from the camera through that display pixel */
-}
+    vd_projection_uniforms uniforms;
+    if (vd_projector_uniforms(&projector, &uniforms) != VD_OK) {
+        return 1; /* invalid projector; *out was zeroed */
+    }
 
-/* Forward mapping: camera-local direction -> display NDC. */
-float out_x, out_y;
-vd_project_direction(&proj, dir_x, dir_y, dir_z, &out_x, &out_y);
+    float ray[3];
+    if (vd_screen_to_ray(&projector, 0.25f, -0.15f, ray) != VD_OK) {
+        return 1; /* failure: ray is zeroed */
+    }
 
-/* Direct raster path decision. */
-if (vd_projector_direct_supported(&proj)) {
-    /* use vd_glsl_direct() in a vertex shader */
-} else {
-    /* use vd_glsl_ray() in a fullscreen warp shader */
+    vd_direct_support direct = vd_projector_direct_support(&projector);
+    if (direct == VD_DIRECT_FULL) {
+        /* rectilinear direct rasterization without tessellation */
+    } else if (direct == VD_DIRECT_CONSTRAINED) {
+        /* tessellate geometry before direct rasterization */
+    } else {
+        /* use inverse-ray mapping */
+    }
+
+    /* Pass `uniforms` fields to the shader created below. */
+    return 0;
 }
 ```
 
-## GLSL
+## Minimal GLSL example
 
-The snippets take explicit values, so the caller owns its uniform layout. Both are plain GLSL 330 functions with no uniforms, inputs, or outputs of their own. Prepending `#version 330` and concatenating the snippets into a shader source string is enough.
-
-### Direct vertex shader
-
-Pass the camera-local vertex position and the camera near/far planes:
+Concatenate the strings returned by `vd_glsl_ray()` and `vd_glsl_direct()` into
+a GLSL 330, GLSL ES 300 (WebGL2), or GLSL 450/Vulkan shader. The snippets
+declare no uniforms; upload the fields from
+`vd_projection_uniforms` yourself. The snapshot struct and all helpers are
+defined by the snippets.
 
 ```glsl
-// after #version 330 and both snippets (vd_glsl_ray() then vd_glsl_direct())
-// matView, matModel and vertexPosition stand in for your own uniforms and input
+#version 330 core
 
-uniform vec4 uScales;   // vd_projector.scale
-uniform ivec2 uProj;    // (projection_a, projection_b)
-uniform float uBlend;   // vd_projector.blend
-uniform float uAspect;  // vd_projector.aspect
-uniform float uNear;
-uniform float uFar;
+// Append the output of vd_glsl_ray(), then vd_glsl_direct(), here.
 
-void main() {
-    vec3 view_pos = (matView * matModel * vec4(vertexPosition, 1.0)).xyz;
-    gl_Position = vd_direct_clip(
-        view_pos, uAspect, uScales, uProj, uBlend, uNear, uFar);
+uniform vec2 uNdc;        // display coordinates in [-1, 1]
+uniform float uAspect;    // uniforms.aspect
+uniform float uScaleA;    // uniforms.scale_a
+uniform float uScaleB;    // uniforms.scale_b
+uniform ivec2 uProjection; // uniforms.projection_a, projection_b
+uniform float uBlend;     // uniforms.blend
+
+out vec3 fragColor;
+
+void main()
+{
+    vdProjectorUniforms u = vdProjectorUniforms(
+        uAspect, uScaleA, uScaleB, uProjection.x, uProjection.y, uBlend);
+
+    vec3 ray;
+    if (!vd_screen_to_ray_checked(uNdc, u, ray)) {
+        // Invalid input, projector, domain, seam, or failed blend.
+        fragColor = vec3(0.0);
+        return;
+    }
+
+    // The sentinel wrapper vd_screen_to_ray(uNdc, u) returns vec3(0) on
+    // failure; a valid unit ray is never vec3(0).
+    fragColor = 0.5 * ray + 0.5;
 }
 ```
 
-Since the projection is nonlinear, even flat surfaces curve on screen, so tessellate geometry finely enough before direct rasterization. `vd_projector_curvature` returns a relative hint (0 for rectilinear, higher values want denser subdivision near the camera), not a required mesh resolution.
+Use `vd_forward_ndc_checked` / `vd_direct_clip_checked` when a failure must be
+distinguished from a legitimate zero NDC or clip result. Clip helpers always
+use right-up x/y orientation; use `vd_project_clip_range` or
+`vd_direct_clip_range` to select `VD_DEPTH_OPENGL` (`[-1, 1]`) or
+`VD_DEPTH_ZERO_TO_ONE` (`[0, 1]`) independently of the core mapping. Flip
+y separately for y-down render targets. See [veduta(3)](man/veduta.3)
+for the full blend equation, Newton limits, failure sentinels, and projection
+definitions.
 
-### Inverse warp fragment shader
+## Examples, benchmarks, and tests
 
-Convert the fragment coordinates to NDC and call:
+Runnable examples live in [`examples/`](examples/):
 
-```glsl
-vec3 ray = vd_screen_to_ray(ndc, uAspect, uScales, uProj, uBlend);
+- `cpu_ray.c`: minimal CPU inverse mapping and round trip.
+- `direct_raster.c`: direct clipping with cached support classification.
+- `fullscreen_warp.c`: GLFW/OpenGL 3.3 fullscreen warp using the embedded
+  `vd_glsl_ray()` snippet (requires GLFW/OpenGL at build time and a display to
+  run).
+- `consumer/`: minimal external CMake project using `find_package(veduta)`.
+
+Top-level CMake builds the examples and the microbenchmark harness by default
+(`-DVEDUTA_BUILD_EXAMPLES=OFF` and `-DVEDUTA_BUILD_BENCHMARKS=OFF` disable
+them):
+
+```sh
+./build/veduta_example_cpu_ray
+./build/veduta_example_direct_raster
+./build/veduta_bench
 ```
 
----
+The test suite includes `tests/test_property.c`, a deterministic property and
+malformed-input fuzz test covering extreme floats, NaN/Inf inputs, random
+projector mutations, and mapping round trips.
 
-# License
+## License
 
-Veduta is licensed under the Mozilla Public License 2.0 (MPL-2.0). See [`LICENSE`](LICENSE).
+Mozilla Public License 2.0 (`MPL-2.0`). See [LICENSE](LICENSE).
 
----
-
-<div align="center">
-
-</> w/ <3 @ [akai_hana](https://github.com/akai-hana)
-
-</div>
+MPL-2.0 is file-level copyleft: it can be linked into closed-source or
+commercial applications, while changes to Veduta's own source files must be
+made available under MPL-2.0. A permissive license such as zlib or MIT would
+remove that small obligation and may lower adoption friction for small
+graphics projects, but relicensing is an author decision because it requires
+agreement from copyright holders and contributors.

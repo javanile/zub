@@ -6,9 +6,9 @@ author: allyourcodebase
 author_github: allyourcodebase
 repository: https://github.com/allyourcodebase/pipewire
 keywords:
-date: 2026-11-15
-updated_at: 2026-11-15T20:43:34+00:00
-last_sync: 2026-11-15T20:43:34Z
+date: 2026-12-22
+updated_at: 2026-12-22T21:32:15+00:00
+last_sync: 2026-12-22T21:32:15Z
 package_kind: hybrid
 has_library: true
 has_binary: true
