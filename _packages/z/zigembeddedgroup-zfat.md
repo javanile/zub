@@ -9,10 +9,10 @@ keywords:
   - fat
   - fat32
   - filesystem
-date: 2026-08-27
+date: 2026-09-14
 category: systems
-updated_at: 2026-08-27T17:41:44+00:00
-last_sync: 2026-08-27T17:41:44Z
+updated_at: 2026-09-14T07:00:10+00:00
+last_sync: 2026-09-14T07:00:10Z
 package_kind: hybrid
 has_library: true
 has_binary: true
