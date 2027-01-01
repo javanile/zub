@@ -12,9 +12,9 @@ keywords:
   - polyglot
   - rust
   - zeromq
-date: 2026-12-10
-updated_at: 2026-12-10T07:45:05+00:00
-last_sync: 2026-12-10T07:45:05Z
+date: 2027-01-01
+updated_at: 2027-01-01T10:39:01+00:00
+last_sync: 2027-01-01T10:39:01Z
 package_kind: library
 has_library: false
 has_binary: false
@@ -88,7 +88,11 @@ by copying it into a project's `.agents/skills/` or `.claude/skills/`.
 ## Performance
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/paddor/omq.rs/main/doc/charts/pushpull/tcp.svg" alt="PUSH/PULL throughput over TCP: OMQ and libzmq" width="950">
+  <img src="https://raw.githubusercontent.com/paddor/omq.rs/main/doc/charts/main_pushpull_tcp.svg" alt="PUSH/PULL throughput over TCP: OMQ and other ZMTP implementations" width="950">
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/paddor/omq.rs/main/doc/charts/main_pubsub_tcp.svg" alt="PUB/SUB throughput to 32 peers over TCP: OMQ and other ZMTP implementations" width="950">
 </p>
 
 <details>
@@ -96,14 +100,6 @@ by copying it into a project's `.agents/skills/` or `.claude/skills/`.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/paddor/omq.rs/main/doc/charts/reqrep/tcp.svg" alt="REQ/REP latency over TCP: OMQ and libzmq" width="950">
-</p>
-</details>
-
-<details>
-<summary>PUB/SUB throughput</summary>
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/paddor/omq.rs/main/doc/charts/pubsub/tcp.svg" alt="PUB/SUB throughput over TCP: OMQ and libzmq" width="950">
 </p>
 </details>
 
@@ -147,6 +143,9 @@ available:
 
 </details>
 
+<details>
+<summary>Network byte limits</summary>
+
 Owned contexts support independent aggregate ingress/egress byte limits,
 configured before the first socket; exhaustion applies backpressure.
 Limits count transport bytes after compression and each fan-out copy;
@@ -156,9 +155,15 @@ IPC, inproc, and SHM are excluded.
 let ctx = omq::Context::new();
 ctx.set_network_rate_limits(omq::NetworkRateLimits {
     ingress: None,
-    egress: Some(omq::ByteRateLimit::new(10_000_000, 100_000)),
+    // 800 Mbit/s sustained, 1 MB burst
+    egress: Some(omq::ByteRateLimit::new(100_000_000, 1_000_000)),
 })?;
 ```
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/paddor/omq.rs/main/doc/charts/pushpull/tcp_rate_limit.svg" alt="TCP PUSH/PULL on a 1000 Mbit/s link: uncapped OMQ versus 800 Mbit/s egress" width="950">
+</p>
+</details>
 
 ## Cargo features
 
@@ -171,17 +176,18 @@ It needs no libzmq, libsodium, or C compiler. Optional features:
 | `plain` | PLAIN username/password authentication (RFC 24) |
 | `curve` | CURVE authentication and encryption (RFC 26) |
 | `lz4` | `lz4+tcp://` compression ([RFC](doc/lz4-rfc.md)) |
-| `zstd` | Experimental `zstd+tcp://` compression, with a level that adapts to the sender bottleneck |
+| `zstd` | `zstd+tcp://` compression with a level that adapts to the sender bottleneck ([RFC](doc/zstd-rfc.md)) |
 | `ws` | WebSocket (`ws://`) and verified TLS (`wss://`) |
+| `iroh` | Experimental: authenticated peer-to-peer QUIC (`iroh://`) addressed by Ed25519 public key, with discovery and relay fallback. Uses [public infrastructure by default](omq-tokio/README.md#iroh) |
 | `quic` | TLS-encrypted QUIC (`quic://`): [overview](doc/udp_transports.md#quic), [example](examples/quic.rs) |
 | `webtransport` | Browser WebTransport over HTTP/3 on `quic://` listeners ([RFC](doc/quic-rfc.md#11-webtransport-profile)) |
 | `dart` | Reliable ordered UDP (`dart://`) for low latency: [overview](doc/udp_transports.md#dart), [RFC](doc/dart-rfc.md) |
 
 ## Workspace
 
-Seven Cargo workspace crates. The protocol core, tokio backend, and
-WebTransport crates forbid unsafe Rust. SHM transport and native interfaces
-isolate unsafe operations.
+Nine Cargo workspace crates. The protocol core, tokio backend, channels, and
+WebTransport crates forbid unsafe Rust. The ring, SHM transport, and native
+interfaces isolate unsafe operations.
 
 | Crate | What it does |
 |-------|--------------|
@@ -189,6 +195,8 @@ isolate unsafe operations.
 | [`omq-tokio`](omq-tokio/) | Tokio backend for Linux, macOS, and Windows |
 | [`omq-shm`](omq-shm/) | Linux shared-memory transport |
 | [`omq-libzmq`](omq-libzmq/) | libzmq-compatible C interface (`libomq_zmq` dynamic/static library) |
+| [`fanring`](fanring/) | MPSC and MPMC channels with per-producer backpressure |
+| [`yring`](yring/) | Bounded SPSC ring under `fanring` |
 | [`omq-bench`](omq-bench/) | Benchmark runner and SVG chart generator |
 | [`omq-webtrans-proto`](vendor/omq-webtrans-proto/), [`omq-webtrans-quinn`](vendor/omq-webtrans-quinn/) | WebTransport over HTTP/3, adapted from `webtrans` (MIT) |
 
@@ -233,8 +241,12 @@ Pure implementations speak ZMTP without the Rust engine:
 - [doc/bindings.md](doc/bindings.md): C and language bindings.
 - [doc/libzmq/semantics.md](doc/libzmq/semantics.md): exact compatibility
   notes for no-peer sends, linger, and HWM.
+- [doc/porting-from-zeromq-rs.md](doc/porting-from-zeromq-rs.md): what changes
+  when you port from the `zeromq` crate (zmq.rs).
 - [doc/lz4-rfc.md](doc/lz4-rfc.md): LZ4 compression transport wire
   format and dictionary shipping rules.
+- [doc/zstd-rfc.md](doc/zstd-rfc.md): Zstd compression transport wire
+  format, dictionary shipping rules, and adaptive levels.
 - [doc/quic-rfc.md](doc/quic-rfc.md): native QUIC transport, TLS verification,
   liveness, reconnect rules, and the WebTransport profile.
 - [doc/udp_transports.md](doc/udp_transports.md): UDP, QUIC, and DART purposes,

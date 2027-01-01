@@ -7,14 +7,16 @@ author_github: zigouat
 repository: https://github.com/zigouat/media-formats
 keywords:
   - demuxer
+  - demuxers
+  - demuxing
   - isobmff
   - ivf
   - media-format
   - mp4
   - muxer
-date: 2026-12-11
-updated_at: 2026-12-11T11:52:50+00:00
-last_sync: 2026-12-11T11:52:50Z
+date: 2027-01-01
+updated_at: 2027-01-01T16:19:41+00:00
+last_sync: 2027-01-01T16:19:41Z
 package_kind: hybrid
 has_library: true
 has_binary: true
